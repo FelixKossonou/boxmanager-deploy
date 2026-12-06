@@ -985,6 +985,11 @@ function select(id, o) {
   if (el && o.focus) { el.querySelector('.rowbtn').focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); }
   if (isCompact() && !o.noSheet) openSheet();
 }
+function deselect() {
+  selectedId = null; sessionSet('bm_sel', '');
+  Object.keys(rowEls).forEach(function (k) { rowEls[k].classList.remove('sel'); });
+  renderDoor();
+}
 function openSheet() {
   if (document.body.classList.contains('detail')) return;
   document.body.classList.add('detail');
@@ -1602,6 +1607,7 @@ document.getElementById('rows').addEventListener('click', function (e) {
     act(brk.getAttribute('data-act'), id);
     return;
   }
+  if (!isCompact() && id === selectedId) { deselect(); return; }   // second clic sur la ligne choisie : on referme la fiche
   select(id);
 });
 document.getElementById('door').addEventListener('click', function (e) {
