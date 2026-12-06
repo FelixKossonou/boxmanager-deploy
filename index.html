@@ -2,288 +2,516 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F1EC">
 <title>BoxManager — Panel Admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='20' height='20' rx='4' fill='%231D1D1B'/%3E%3Crect x='8' y='4.5' width='6' height='13' rx='1.5' fill='%23F3F1EC'/%3E%3Crect x='9.2' y='5.7' width='3.6' height='5.2' rx='1' fill='%231D1D1B'/%3E%3C/svg%3E">
+<script>try{if(sessionStorage.getItem('bm_session'))document.documentElement.classList.add('authed')}catch(e){}</script>
 <style>
-  :root {
-    --bg: #0d1117; --bg2: #161b22; --bg3: #21262d;
-    --green: #00e5a0; --red: #ff4d4d; --yellow: #f0a500;
-    --blue: #58a6ff; --purple: #bc8cff; --text: #e6edf3; --text2: #8b949e;
-    --border: #30363d; --radius: 10px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+/* ══ BoxManager — « tableau électrique » dans un tableau de bord ══════════
+   Gris d'atelier chauds, couleur réservée aux signaux (voyants, disjoncteurs),
+   bleu réservé à l'onglet actif et au focus. Voir DESIGN.md.               */
+:root{
+  color-scheme:light;
+  --wall:#E6E3DC; --case:#F3F1EC; --paper:#FFFFFF; --line:#E1DDD4; --line2:#CBC7BD; --hover:#FAF8F3; --sel:#F5F2E8;
+  --ink:#1D1D1B; --ink2:#5A5853; --ink3:#6F6C65;
+  --led-on:#22A04E; --led-off:#C4C0B7; --led-pau:#E39A16; --red:#CF2E2B; --red-dk:#B42320; --red-tint:#FBEAE8;
+  --pau-ink:#9A6100; --ok-ink:#1B7A3D; --win-on:#24854A; --lever:#2A2927;
+  --blue:#1D4ED8; --blue-tint:#DBEAFE;
+  --sans:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --cond:"Bahnschrift","sans-serif-condensed","Roboto Condensed","Avenir Next Condensed","Arial Narrow",sans-serif;
+  --mono:Consolas,"Roboto Mono","SF Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--wall);color:var(--ink);font:400 14px/1.45 var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+h1,h2,h3,p,dl,dd,figure{margin:0}
+[hidden]{display:none!important}
+::selection{background:rgba(29,78,216,.2)}
+input,textarea{caret-color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+*{scrollbar-width:thin;scrollbar-color:#C2BDB2 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#C9C4B9;border:3px solid transparent;border-radius:8px;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:#ADA79B}
+::-webkit-scrollbar-track{background:transparent}
+.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cap{font:600 12px/1 var(--cond);font-stretch:87.5%;letter-spacing:.1em;text-transform:uppercase}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;flex:none;opacity:.85}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fade{from{opacity:0}}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;background:var(--paper);font:600 12px/1 var(--mono);color:var(--ink2)}
+kbd .ico{width:12px;height:12px}
 
-  /* ── Login ── */
-  #loginScreen { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 9999; }
-  .login-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 40px 36px; width: 100%; max-width: 380px; text-align: center; }
-  .login-logo { font-size: 48px; margin-bottom: 12px; }
-  .login-box h2 { font-size: 1.5rem; color: var(--green); margin-bottom: 6px; }
-  .login-box p { color: var(--text2); font-size: .9rem; margin-bottom: 28px; }
-  .login-input { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; color: var(--text); font-size: 1rem; outline: none; margin-bottom: 14px; text-align: center; letter-spacing: 2px; }
-  .login-input:focus { border-color: var(--green); }
-  .login-btn { width: 100%; background: var(--green); color: #000; border: none; border-radius: 10px; padding: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: opacity .2s; }
-  .login-btn:hover { opacity: .85; }
-  .login-error { color: var(--red); font-size: .85rem; margin-top: 12px; display: none; }
-  .input-wrap { position: relative; margin-bottom: 14px; }
-  .input-wrap .login-input { margin-bottom: 0; padding-right: 44px; }
-  .eye-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 1.1rem; color: var(--text2); padding: 0; line-height: 1; }
+/* voyants */
+.led{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--led-off);box-shadow:inset 0 -1px 1px rgba(0,0,0,.25);flex:none;transition:background-color .3s,box-shadow .3s}
+.led.on{background:var(--led-on);box-shadow:inset 0 -1px 1px rgba(0,0,0,.25),0 0 0 3px rgba(34,160,78,.16)}
+.led.pau{background:var(--led-pau)}
+.led.red{background:var(--red)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-  /* ── Header ── */
-  .header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
-  .header-logo { font-size: 28px; }
-  .header h1 { font-size: 1.3rem; font-weight: 700; color: var(--green); }
-  .header-status { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text2); }
-  .logout-btn { background: none; border: 1px solid var(--border); color: var(--text2); border-radius: 8px; padding: 6px 12px; font-size: .8rem; cursor: pointer; transition: all .2s; }
-  .logout-btn:hover { border-color: var(--red); color: var(--red); }
-  .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
-  .status-dot.on { background: var(--green); animation: pulse 2s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+/* boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border:1px solid transparent;border-radius:6px;font-weight:600;font-size:14px;white-space:nowrap;text-decoration:none;transition:background-color .15s,border-color .15s,color .15s}
+.btn.sec{background:var(--paper);border-color:var(--line2);color:var(--ink)}
+.btn.sec:hover:not(:disabled){background:#FCFBF8;border-color:#B3AEA3}
+.btn.pri{background:var(--ink);color:#fff}
+.btn.pri:hover:not(:disabled){background:#000}
+.btn.danger{background:var(--red);color:#fff}
+.btn.danger:hover:not(:disabled){background:var(--red-dk)}
+.btn:disabled{opacity:.45}
+.btn .spin{width:14px;height:14px}
+.iconbtn{width:36px;height:36px;display:grid;place-items:center;flex:none;border:1px solid var(--line2);border-radius:6px;background:var(--paper);color:var(--ink2);transition:color .15s,border-color .15s}
+.iconbtn:hover{color:var(--ink);border-color:#ADA79B}
+.iconbtn.sm{width:32px;height:32px;border-color:transparent;background:none}
+.iconbtn.sm:hover{border-color:var(--line2);color:var(--red-dk)}
+.input,.textarea{width:100%;border:1px solid var(--line2);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;font-size:15px}
+.input{height:42px;padding:0 12px}
+.textarea{min-height:96px;padding:10px 12px;resize:vertical;line-height:1.45}
+.input:focus,.textarea:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.input::placeholder,.textarea::placeholder{color:var(--ink3)}
 
-  /* ── Stats ── */
-  .stats { display: flex; gap: 12px; padding: 16px 24px; flex-wrap: wrap; }
-  .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 20px; min-width: 130px; text-align: center; }
-  .stat-card .num { font-size: 2rem; font-weight: 700; color: var(--green); }
-  .stat-card .lbl { font-size: .75rem; color: var(--text2); margin-top: 2px; }
+/* ══ Connexion ══ */
+.login{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:var(--wall);overflow:auto}
+.authed .login{display:none}
+.login-card{width:100%;max-width:380px;padding:28px 28px 24px;background:var(--paper);border:1px solid var(--line2);border-radius:10px;box-shadow:0 1px 2px rgba(40,36,28,.06)}
+.login-brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:700;font-size:16px}
+.login-brand svg{width:28px;height:28px}
+.login-card h1{font-size:24px;font-weight:700;margin-bottom:4px}
+.login-card .sub{color:var(--ink2);margin-bottom:22px}
+.field{display:block;margin-bottom:14px}
+.field>span,.field>label{display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--ink2)}
+.pw{position:relative}
+.pw .input{padding-right:46px}
+.pw button{position:absolute;top:4px;right:4px;width:34px;height:34px;display:grid;place-items:center;border-radius:5px;color:var(--ink2)}
+.pw button:hover{color:var(--ink);background:var(--case)}
+.login-error{display:none;align-items:center;gap:8px;margin:2px 0 14px;padding:9px 11px;border-radius:6px;background:var(--red-tint);color:var(--red-dk);font-size:13px;font-weight:600}
+.login-error.show{display:flex}
+.login .btn{width:100%;height:44px;font-size:15px}
 
-  /* ── Toolbar ── */
-  .toolbar { padding: 0 24px 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .search-box { flex: 1; min-width: 200px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; color: var(--text); font-size: .9rem; outline: none; }
-  .search-box:focus { border-color: var(--green); }
-  .btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: .85rem; font-weight: 600; transition: opacity .2s; }
-  .btn:hover:not(:disabled) { opacity: .85; }
-  .btn-green  { background: var(--green); color: #000; }
-  .btn-red    { background: var(--red); color: #fff; }
-  .btn-blue   { background: var(--blue); color: #000; }
-  .btn-gray   { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
-  .btn-yellow { background: var(--yellow); color: #000; }
-  .btn-purple { background: var(--purple); color: #000; }
-  .btn:disabled { background: var(--bg3) !important; color: var(--text2) !important; border: 1px solid var(--border) !important; cursor: not-allowed !important; opacity: .45 !important; }
+/* ══ Application ══ */
+#mainApp{display:none}
+.authed #mainApp{display:grid}
+.app{grid-template-rows:auto auto auto minmax(0,1fr);height:100vh;height:100dvh}
+.top{display:flex;align-items:center;gap:16px;height:56px;padding:0 20px;background:var(--case);border-bottom:1px solid var(--line2)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;white-space:nowrap}
+.brand svg{width:24px;height:24px;flex:none}
+.general{display:flex;align-items:center;gap:10px;min-width:0;min-height:36px;padding:8px 12px 8px 11px;background:var(--paper);border:1px solid var(--line2);border-radius:6px}
+.general span{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.general.down b{color:var(--red-dk)}
+.clock{margin-left:auto;font:400 14px/1 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.top .iconbtn+.iconbtn{margin-left:-6px}
 
-  /* ── Grid ── */
-  .boxes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; padding: 0 24px 32px; }
+.tools{display:flex;align-items:center;gap:12px;padding:14px 20px}
+.search{position:relative;display:flex;align-items:center;width:420px;max-width:100%;height:38px;background:var(--paper);border:1px solid var(--line2);border-radius:6px;box-shadow:inset 0 1px 2px rgba(0,0,0,.05)}
+.search:focus-within{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.search>.ico{position:absolute;left:11px;color:var(--ink3);pointer-events:none}
+.search input{flex:1;min-width:0;height:100%;padding:0 36px 0 37px;border:0;background:none;font:inherit;color:var(--ink);outline:none}
+.search input::placeholder{color:var(--ink3)}
+.search .clear{position:absolute;right:4px;width:30px;height:30px;display:none;place-items:center;border-radius:5px;color:var(--ink3)}
+.search .clear:hover{color:var(--ink);background:var(--case)}
+.search.has .clear{display:grid}
+.count{font-size:14px;color:var(--ink2);white-space:nowrap}
+.tools .btn{margin-left:auto}
 
-  /* ── Box Card ── */
-  .box-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: border-color .2s; }
-  .box-card:hover { border-color: var(--green); }
-  .box-card.offline { border-color: var(--red); opacity: .8; }
-  .box-card.blocked { border-color: var(--red); background: #1a0d0d; }
-  .box-card.paused  { border-color: var(--yellow); opacity: .7; }
+/* onglets de filtre (repris du tableau de bord standard) */
+.tabs{display:flex;gap:24px;margin:0 20px 16px;border-bottom:1px solid var(--line2)}
+.tabs button{display:flex;align-items:center;gap:8px;padding:10px 0;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--ink2);font-weight:600;white-space:nowrap;transition:color .15s,border-color .15s}
+.tabs button:hover{color:var(--ink)}
+.tabs em{min-width:24px;padding:1px 8px;border-radius:10px;background:rgba(29,29,27,.07);color:var(--ink2);font-style:normal;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.tabs .on,.tabs .on:hover{color:var(--blue);border-color:var(--blue)}
+.tabs .on em{background:var(--blue-tint);color:var(--blue)}
 
-  .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .online-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
-  .online-dot.online  { background: var(--green); animation: pulse 2s infinite; }
-  .online-dot.offline { background: var(--red); }
-  .online-dot.paused  { background: var(--yellow); }
+/* tableau des box + fiche */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;min-height:0;padding:0 20px 20px}
+.table{display:flex;flex-direction:column;min-height:0;background:var(--paper);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.thead,.tr{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1.2fr) 84px 96px;align-items:center;column-gap:12px;padding:0 16px}
+.thead{flex:none;padding-top:11px;padding-bottom:11px;background:var(--case);border-bottom:1px solid var(--line2);color:var(--ink2);line-height:16px}
+.thead .r{text-align:right}
+.rows{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.tr{position:relative;height:56px;border-bottom:1px solid var(--line);transition:background-color .15s}
+.tr:hover{background:var(--hover)}
+.tr.sel{background:var(--sel)}
+.c-box{display:flex;align-items:center;gap:12px;min-width:0}
+.nm{min-width:0}
+.rowbtn{display:block;max-width:100%;text-align:left;cursor:pointer}
+.rowbtn::after{content:"";position:absolute;inset:0}
+.rowbtn:focus-visible{outline:none}
+.rowbtn:focus-visible::after{outline:2px solid var(--blue);outline-offset:-2px}
+.rowbtn b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowbtn b.none{font-weight:400;color:var(--ink2)}
+.nm small{display:block;font:400 12px/1.3 var(--mono);color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small.nonote{font-family:var(--sans)}
+.tr .c-model,.tr .c-ver{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .c-ver{font:400 13px/1 var(--mono)}
+.tr.offline .rowbtn b{color:var(--ink2)}
+.c-state{min-width:0}
+.st{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:var(--ink2)}
+.st .t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st.blk{color:var(--red);font-weight:600}
+.st.pau{color:var(--pau-ink);font-weight:600}
+.thumb{display:block;width:72px;height:41px;border-radius:3px;object-fit:cover;background:#2A2927}
+.thumb.none{background:repeating-linear-gradient(135deg,#EDEAE3 0 6px,#E3DFD7 6px 12px);border:1px solid var(--line)}
+.tr.offline .thumb{filter:grayscale(1);opacity:.7}
+.c-brk{position:relative;z-index:1;justify-self:end}
 
-  .card-label { font-weight: 700; font-size: 1rem; flex: 1; }
-  .badge { font-size: .7rem; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
-  .badge-blocked { background: #3d0000; color: var(--red); border: 1px solid var(--red); }
-  .badge-paused  { background: #2d2000; color: var(--yellow); border: 1px solid var(--yellow); }
-  .badge-online  { background: #002d1a; color: var(--green); border: 1px solid var(--green); }
-  .badge-offline { background: #2d0000; color: var(--red); border: 1px solid var(--red); }
+/* disjoncteur : fenêtre I/O + levier (le geste signature) */
+.brk{display:flex;align-items:center;gap:8px;padding:6px;margin:-6px;border-radius:6px;transition:background-color .15s}
+.brk:hover{background:rgba(29,29,27,.06)}
+.brk.dis{opacity:.38;cursor:not-allowed}
+.brk.dis:hover{background:none}
+.win{display:grid;place-items:center;width:20px;height:16px;border-radius:2px;font:700 12px/1 var(--mono);color:#fff;transition:background-color .2s}
+.win.on{background:var(--win-on)}
+.win.off{background:var(--red)}
+.lever{--travel:17px;position:relative;display:block;width:22px;height:40px;border-radius:5px;background:var(--lever);box-shadow:inset 0 1px 2px rgba(0,0,0,.6);flex:none}
+.lever i{position:absolute;top:3px;left:3px;right:3px;height:17px;border-radius:3px;background:linear-gradient(#FBFAF7,#D9D6CF);box-shadow:0 1px 2px rgba(0,0,0,.55);transition:transform .24s var(--ease)}
+.lever.down i{transform:translateY(var(--travel))}
+.lever.big{--travel:24px;width:28px;height:52px}
+.lever.big i{height:22px}
 
-  /* ── Info rows ── */
-  .info-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-  .info-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
-  .info-icon { font-size: 1rem; width: 20px; text-align: center; flex-shrink: 0; }
-  .info-label { color: var(--text2); min-width: 60px; }
-  .info-value { color: var(--text); font-weight: 500; }
-  .mac-value { color: var(--green); font-weight: 700; font-size: .95rem; font-family: 'Courier New', monospace; letter-spacing: 1px; background: #002d1a; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--green); }
-  .info-time { color: var(--text2); font-size: .78rem; }
-  .apk-badge { font-size: .78rem; background: #1a1a2e; color: var(--blue); border: 1px solid var(--blue); padding: 2px 7px; border-radius: 5px; font-family: monospace; }
-  .location-link { color: var(--green); text-decoration: none; font-size: .82rem; }
-  .location-link:hover { text-decoration: underline; }
-  .location-time { color: var(--text2); font-size: .75rem; margin-left: 4px; }
+/* la fiche = porte du coffret */
+.door{position:relative;display:flex;flex-direction:column;min-height:0;background:var(--paper);border:1px solid var(--line2);border-radius:8px;overflow:auto;overscroll-behavior:contain}
+.door::before{content:"";position:absolute;top:0;left:50%;width:56px;height:6px;margin-left:-28px;background:var(--line2);border-radius:0 0 5px 5px}
+.door-body{display:flex;flex-direction:column}
+.door-in{display:flex;flex-direction:column;gap:14px;padding:22px 20px calc(20px + env(safe-area-inset-bottom))}
+.door-in>*{flex:none}
+.door-empty{margin:auto;padding:32px 28px;max-width:300px;text-align:center;color:var(--ink2)}
+.door-empty .lever{margin:0 auto 16px;opacity:.45}
+.door-empty b{display:block;margin-bottom:4px;font-size:15px;color:var(--ink)}
+.door-empty .hint{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:18px;font-size:12px}
+.door-empty .hint span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sheet-top{display:none}
+.dh h2{font-size:22px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.dh p{margin-top:2px;font:400 12px/1.5 var(--mono);color:var(--ink3);overflow-wrap:anywhere}
+.dh .line{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink2)}
+.breaker{display:flex;align-items:center;gap:14px;padding:12px;background:var(--case);border:1px solid var(--line2);border-radius:6px}
+.breaker .brk{margin:-4px;padding:4px}
+.breaker .txt{flex:1;min-width:0}
+.breaker .txt b{display:block;margin-bottom:4px;font-size:14px}
+.breaker .txt b.blk{color:var(--red)}
+.breaker .txt b.ok{color:var(--ok-ink)}
+.breaker .sub{display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.35;color:var(--ink2)}
+.breaker .sub span{display:flex;align-items:center;gap:6px}
+.breaker .sub .ok{color:var(--ok-ink)}
+.breaker .sub .ico{width:14px;height:14px}
+.breaker .sub .spin{width:11px;height:11px}
+.why{display:flex;gap:8px;margin-top:-4px;font-size:13px;color:var(--ink2)}
+.photo{position:relative;border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:#000}
+.shotview{display:block;width:100%;cursor:zoom-in}
+.photo img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
+.photo .none{display:grid;place-items:center;aspect-ratio:16/9;padding:16px;background:repeating-linear-gradient(135deg,#EDEAE3 0 8px,#E3DFD7 8px 16px);color:var(--ink2);text-align:center}
+.shoot{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px;border-radius:5px;background:rgba(24,24,22,.84);color:#fff;font-size:12px;font-weight:600;transition:background-color .15s}
+.shoot:hover:not(:disabled){background:rgba(0,0,0,.94)}
+.shoot:disabled{color:#D8D5CE}
+.shoot .ico{width:16px;height:16px}
+.sh-i{display:flex}
+.photo figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--case);border-top:1px solid var(--line2);font-size:12px;color:var(--ink2)}
+.photo figcaption .when{white-space:nowrap}
+.proof{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.proof .ico{width:15px;height:15px}
+.proof.ok{color:var(--ok-ink)}
+.proof.warn{color:var(--pau-ink)}
+.acts{border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.acts button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 12px;border-bottom:1px solid var(--line);font-size:14px;text-align:left;transition:background-color .15s}
+.acts button:last-child{border-bottom:0}
+.acts button:hover:not(:disabled){background:var(--hover)}
+.acts button:disabled{color:var(--ink3)}
+.acts small{margin-left:auto;padding-left:10px;font-size:12px;color:var(--ink3);text-align:right}
+.acts .chev{margin-left:auto;width:16px;height:16px;color:var(--ink3)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.facts div{min-width:0}
+.facts dt{font-size:12px;color:var(--ink3)}
+.facts dd{font:400 12px/1.5 var(--mono);overflow-wrap:anywhere}
+.remove{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;color:var(--red);font-size:14px;font-weight:600;text-align:left}
+.remove:hover:not(:disabled) span{text-decoration:underline;text-underline-offset:3px}
+.remove:disabled{color:#D99A98}
+.remove small{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink3)}
+.scrim{display:none}
 
-  /* ── Screenshot section ── */
-  .screenshot-section { margin-bottom: 12px; }
-  .screenshot-thumb { width: 100%; max-height: 90px; object-fit: cover; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); transition: border-color .2s; display: block; }
-  .screenshot-thumb:hover { border-color: var(--green); }
-  .screenshot-info { font-size: .75rem; color: var(--text2); margin-top: 4px; text-align: right; }
-  .screenshot-requesting { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 8px; text-align: center; font-size: .8rem; color: var(--text2); }
+/* états vides */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:56px 24px;text-align:center;color:var(--ink2)}
+.empty b{font-size:15px;color:var(--ink)}
+.empty p{max-width:46ch}
+.empty .btn{margin-top:10px}
+.empty .lever{margin-bottom:10px;opacity:.45}
+.empty>.ico{width:28px;height:28px;margin-bottom:6px;color:var(--red-dk)}
 
-  .comment-box { background: var(--bg3); border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: .82rem; color: var(--text2); font-style: italic; display: none; }
-  .comment-box.visible { display: block; }
+/* ══ Fenêtres ══ */
+dialog.dlg{width:min(440px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:0;background:transparent;color:var(--ink);overflow:visible}
+dialog.dlg.mid{width:min(560px,calc(100vw - 24px))}
+dialog.dlg.wide{width:min(1000px,calc(100vw - 24px))}
+dialog.dlg[open]{animation:dlg-in .22s var(--ease)}
+dialog.dlg::backdrop{background:rgba(29,27,22,.46)}
+dialog.dlg[open]::backdrop{animation:fade .2s ease-out}
+@keyframes dlg-in{from{opacity:0;transform:translateY(8px) scale(.985)}}
+.dlg-card{max-height:calc(100dvh - 24px);overflow:auto;padding:20px;background:var(--paper);border:1px solid var(--line2);border-radius:10px;box-shadow:0 2px 6px rgba(20,18,14,.16)}
+.dlg-card h2{font-size:18px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.dlg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+.dlg-head .iconbtn{margin:-4px -4px 0 0;border-color:transparent;background:none}
+.dlg-sub{margin:4px 0 14px;color:var(--ink2)}
+.dlg-text{margin-top:8px;color:var(--ink2)}
+.dlg-text p+p{margin-top:8px}
+.note{display:flex;align-items:flex-start;gap:8px;padding:9px 11px;border-radius:6px;background:var(--case);font-size:13px}
+.note.ok{color:var(--ok-ink)}
+.note.warn{color:var(--pau-ink)}
+.note .ico{width:16px;height:16px;margin-top:1px}
+.check{display:flex;align-items:flex-start;gap:10px;margin-top:14px;padding:10px 12px;background:var(--case);border:1px solid var(--line);border-radius:6px;font-size:13px;cursor:pointer}
+.check input{width:16px;height:16px;margin:1px 0 0;accent-color:var(--ink);flex:none}
+.dlg-btns{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:18px}
+.viewer img{display:block;width:100%;max-height:68vh;object-fit:contain;background:#000;border-radius:6px}
+.viewer-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-top:12px;font-size:13px;color:var(--ink2)}
+.viewer-foot .dlg-btns{margin-top:0}
+.viewer-foot .proof{font-size:13px}
+.apk-list{display:flex;flex-direction:column;max-height:300px;overflow:auto;margin:4px 0 16px;border:1px solid var(--line2);border-radius:6px}
+.apk-list .msg{padding:14px 12px;color:var(--ink2)}
+.apk-item{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);text-align:left}
+.apk-item:last-child{border-bottom:0}
+.apk-item>.ico{color:var(--ink2)}
+.apk-item .nm{flex:1;min-width:0}
+.apk-item .nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apk-item .nm small{display:block;font:400 12px/1.4 var(--mono);color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{padding:4px 6px;border-radius:3px;background:var(--case);border:1px solid var(--line2);color:var(--ink)}
+button.apk-item:hover{background:var(--hover)}
+.apk-item .go{display:flex;align-items:center;gap:2px;padding-right:4px;font-weight:600;color:var(--ink)}
+.apk-item .go .ico{width:16px;height:16px}
+.upload{padding-top:14px;border-top:1px solid var(--line)}
+.upload>b{display:block;margin-bottom:10px;font-size:14px}
+.file{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.file input{position:absolute;width:1px;height:1px;opacity:0}
+.file input:focus-visible+label{outline:2px solid var(--blue);outline-offset:2px}
+.file label{cursor:pointer}
+.file span{min-width:0;font:400 12px/1.4 var(--mono);color:var(--ink2);overflow-wrap:anywhere}
+.warn-line{display:none;align-items:flex-start;gap:8px;margin-top:10px;font-size:13px;color:var(--pau-ink)}
+.warn-line.on{display:flex}
+.warn-line .ico{width:16px;height:16px;margin-top:1px}
+.progress{display:none;height:4px;margin-top:12px;border-radius:2px;background:var(--case);overflow:hidden}
+.progress.active{display:block}
+.progress i{display:block;width:100%;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left center;transition:transform .3s var(--ease)}
 
-  .card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-  .card-actions .btn { padding: 6px 10px; font-size: .75rem; }
+/* message flash (au-dessus de tout, fenêtres comprises) */
+#toast{position:fixed;inset:auto auto 20px 50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;width:max-content;max-width:min(460px,calc(100vw - 24px));margin:0;padding:11px 15px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-size:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);z-index:60;overflow:visible}
+#toast.show{display:flex;animation:toast-in .26s var(--ease)}
+#toast:popover-open{display:flex;animation:toast-in .26s var(--ease)}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,10px)}}
 
-  .empty { text-align: center; padding: 80px 24px; color: var(--text2); }
-  .empty .icon { font-size: 4rem; margin-bottom: 16px; }
-
-  /* ── Modal ── */
-  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 1000; align-items: center; justify-content: center; }
-  .modal-overlay.open { display: flex; }
-  .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 24px; min-width: 320px; max-width: 520px; width: 90%; }
-  .modal-wide { max-width: 700px; }
-  #confirmText { color: var(--text2); margin-bottom: 16px; line-height: 1.7; }
-  .modal h3 { margin-bottom: 16px; color: var(--green); }
-  .modal textarea, .modal input[type=text], .modal input[type=file] { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: var(--text); font-size: .9rem; resize: vertical; outline: none; }
-  .modal textarea:focus, .modal input:focus { border-color: var(--green); }
-  .modal-btns { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
-  #screenshotImg { width: 100%; border-radius: 8px; border: 1px solid var(--border); }
-  .apk-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; margin-bottom: 12px; }
-  .apk-list-item { display: flex; align-items: center; gap: 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
-  .apk-list-item.special { border-color: var(--purple); }
-  .apk-item-name { flex: 1; font-weight: 600; font-size: .88rem; }
-  .apk-item-size { font-size: .75rem; color: var(--text2); white-space: nowrap; }
-  .apk-select-item { cursor: pointer; transition: border-color .2s; }
-  .apk-select-item:hover { border-color: var(--purple); background: #1e1a2e; }
-  .apk-upload-section { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
-  .apk-upload-row { display: flex; gap: 8px; margin-bottom: 10px; }
-  .apk-url-display { font-size: .78rem; color: var(--text2); margin-top: 8px; word-break: break-all; background: var(--bg3); padding: 6px 8px; border-radius: 6px; }
-  .progress-bar { height: 4px; background: var(--bg3); border-radius: 2px; margin-top: 12px; overflow: hidden; display: none; }
-  .progress-bar.active { display: block; }
-  .progress-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width .3s; }
-
-  /* ── Toast ── */
-  #toast { position: fixed; bottom: 24px; right: 24px; background: var(--bg2); border: 1px solid var(--green); border-radius: 10px; padding: 12px 20px; color: var(--text); font-size: .9rem; z-index: 2000; transform: translateY(80px); opacity: 0; transition: all .3s; max-width: 320px; }
-  #toast.show { transform: translateY(0); opacity: 1; }
-  #toast.error { border-color: var(--red); }
+/* ══ Écrans moyens ══ */
+@media (max-width:1180px){
+  .thead,.tr{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.3fr) 80px 92px}
+  .c-ver{display:none}
+  .main{grid-template-columns:minmax(0,1fr) 360px}
+  .search{width:340px}
+}
+@media (max-width:1100px){
+  .thead,.tr{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) 80px 92px}
+  .c-model{display:none}
+}
+/* ══ Tablette et téléphone : liste + fiche en plein écran ══ */
+@media (max-width:900px){
+  .authed #mainApp{display:block}
+  .app{height:auto;min-height:100vh}
+  .top{position:sticky;top:0;z-index:10;gap:10px;padding:0 14px}
+  .tools{gap:8px;padding:12px 14px}
+  .search{flex:1;width:auto}
+  .tabs{gap:18px;margin:0 14px 12px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{padding:12px 0}
+  .main{display:block;padding:0 14px 24px}
+  .rows{overflow:visible}
+  .thead{display:none}
+  .tr{grid-template-columns:minmax(0,1fr) 64px 48px;grid-template-rows:auto auto;height:auto;min-height:62px;padding:10px 8px 10px 12px;row-gap:2px}
+  .c-model,.c-ver,.nm small{display:none}
+  .c-box{grid-column:1;grid-row:1;gap:10px}
+  .c-state{grid-column:1;grid-row:2;padding-left:20px}
+  .c-shot{grid-column:2;grid-row:1/3}
+  .c-brk{grid-column:3;grid-row:1/3}
+  .brk .win{display:none}
+  .c-brk .brk{justify-content:center;width:48px;height:52px;margin:-5px 0;padding:0}
+  .thumb{width:64px;height:36px}
+  .door{display:none}
+  body.detail{overflow:hidden}
+  body.detail .door{display:flex;position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(460px,100%);border:0;border-left:1px solid var(--line2);border-radius:0;animation:sheet-in .28s var(--ease)}
+  body.detail .door::before{display:none}
+  body.detail .scrim{display:block;position:fixed;inset:0;z-index:29;background:rgba(29,27,22,.4);animation:fade .2s ease-out}
+  body.detail .sheet-top{display:flex;align-items:center;position:sticky;top:0;z-index:2;flex:none;height:52px;padding:0 6px;background:var(--case);border-bottom:1px solid var(--line2)}
+  .sheet-top .back{display:flex;align-items:center;gap:4px;height:44px;padding:0 10px;border-radius:6px;font-weight:600}
+  .sheet-top .back .ico{transform:scaleX(-1)}
+  .sheet-top .conn{display:flex;align-items:center;gap:8px;margin:0 12px 0 auto;color:var(--ink2)}
+  .door-in{padding-top:18px}
+}
+@keyframes sheet-in{from{opacity:0;transform:translateX(28px)}}
+@media (max-width:640px){
+  .general span,.clock .d,.count{display:none}
+  .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .general{padding:8px 10px}
+  .tools .btn{width:38px;padding:0}
+  .tools .btn span{display:none}
+  body.detail .door{border-left:0}
+  .login-card{padding:24px 20px 20px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>
 </head>
 <body>
 
-<!-- ══ LOGIN ══════════════════════════════════════════════════════════ -->
-<div id="loginScreen">
-  <div class="login-box">
-    <div class="login-logo">&#x1F4E6;</div>
-    <h2>BoxManager</h2>
-    <p>Panneau d'administration</p>
-    <input type="email" class="login-input" id="emailInput" placeholder="Email..."
-           autocomplete="username" spellcheck="false"
-           onkeydown="if(event.key==='Enter') doLogin()">
-    <div class="input-wrap">
-      <input type="password" class="login-input" id="passwordInput"
-             placeholder="Mot de passe..."
-             onkeydown="if(event.key==='Enter') doLogin()">
-      <button class="eye-btn" onclick="togglePwd()" id="eyeBtn">&#x1F441;&#xFE0F;</button>
-    </div>
-    <button class="login-btn" id="loginBtn" onclick="doLogin()">Se connecter</button>
-    <p class="login-error" id="loginError">&#x274C; Identifiants incorrects</p>
+<!-- ══ CONNEXION ═══════════════════════════════════════════════════════ -->
+<main id="loginScreen" class="login">
+  <form class="login-card" id="loginForm" novalidate>
+    <div class="login-brand"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="4" fill="#1D1D1B"/><rect x="8" y="4.5" width="6" height="13" rx="1.5" fill="#F3F1EC"/><rect x="9.2" y="5.7" width="3.6" height="5.2" rx="1" fill="#1D1D1B"/></svg><span>BoxManager</span></div>
+    <h1>Connexion</h1>
+    <p class="sub">Panneau d’administration des box.</p>
+    <label class="field"><span>E-mail</span><input class="input" type="email" id="emailInput" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+    <div class="field"><label for="passwordInput">Mot de passe</label>
+      <div class="pw"><input class="input" type="password" id="passwordInput" autocomplete="current-password" required>
+        <button type="button" id="eyeBtn" aria-label="Afficher le mot de passe" aria-pressed="false"><span data-ico="eye"></span></button></div></div>
+    <p class="login-error" id="loginError" role="alert"></p>
+    <button class="btn pri" id="loginBtn" type="submit">Se connecter</button>
+  </form>
+</main>
+
+<!-- ══ APPLICATION ═════════════════════════════════════════════════════ -->
+<div id="mainApp" class="app">
+  <header class="top">
+    <h1 class="brand"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="4" fill="#1D1D1B"/><rect x="8" y="4.5" width="6" height="13" rx="1.5" fill="#F3F1EC"/><rect x="9.2" y="5.7" width="3.6" height="5.2" rx="1" fill="#1D1D1B"/></svg><span>BoxManager</span></h1>
+    <div class="general" id="general" title="Connexion du panel à la base"><i class="led" id="statusDot"></i><b class="cap">Général</b><span id="statusText">Connexion…</span></div>
+    <div class="clock" aria-hidden="true"><span class="d" id="clockD"></span><span id="clockT"></span></div>
+    <button class="iconbtn" id="refreshBtn" type="button" title="Actualiser maintenant" aria-label="Actualiser maintenant"><span data-ico="refresh"></span></button>
+    <button class="iconbtn" id="logoutBtn" type="button" title="Déconnexion" aria-label="Déconnexion"><span data-ico="logout"></span></button>
+  </header>
+
+  <div class="tools">
+    <div class="search" id="searchWrap"><span data-ico="search"></span>
+      <input type="text" id="searchInput" inputmode="search" enterkeyhint="search" placeholder="Rechercher un client, une MAC…" aria-label="Rechercher une box" autocomplete="off" spellcheck="false">
+      <button type="button" class="clear" id="searchClear" aria-label="Effacer la recherche" title="Effacer"><span data-ico="x"></span></button></div>
+    <span class="count" id="countText" aria-live="polite"></span>
+    <button class="btn sec" id="apkLibBtn" type="button" title="Bibliothèque APK"><span data-ico="layers"></span><span>Bibliothèque APK</span></button>
   </div>
-</div>
 
-<!-- ══ APP ════════════════════════════════════════════════════════════ -->
-<div id="mainApp" style="display:none">
+  <nav class="tabs" id="tabs" aria-label="Filtrer les box">
+    <button type="button" data-f="all">Toutes <em id="n-all">…</em></button>
+    <button type="button" data-f="online">En ligne <em id="n-online">…</em></button>
+    <button type="button" data-f="blocked">Bloquées <em id="n-blocked">…</em></button>
+    <button type="button" data-f="offline">Hors ligne <em id="n-offline">…</em></button>
+    <button type="button" data-f="paused">En pause <em id="n-paused">…</em></button>
+  </nav>
 
-<div class="header">
-  <div class="header-logo">&#x1F4E6;</div>
-  <h1>BoxManager &#x2014; Panel Admin</h1>
-  <div class="header-status">
-    <div class="status-dot" id="statusDot"></div>
-    <span id="statusText">Connexion...</span>
+  <div class="main">
+    <section class="table" aria-label="Liste des box">
+      <div class="thead cap" aria-hidden="true"><span>Box</span><span class="c-model">Modèle</span><span class="c-ver">Version</span><span>État</span><span>Capture</span><span class="r">Disjoncteur</span></div>
+      <div class="rows" id="rows"></div>
+      <div class="empty" id="emptyState" hidden></div>
+    </section>
+    <aside class="door" id="door" aria-label="Fiche de la box"></aside>
   </div>
-  <button class="logout-btn" onclick="logout()">&#x1F511; D&#xe9;connexion</button>
+  <div class="scrim" id="scrim"></div>
 </div>
 
-<div class="stats">
-  <div class="stat-card"><div class="num" id="statTotal">0</div><div class="lbl">Total boxes</div></div>
-  <div class="stat-card"><div class="num" id="statOnline" style="color:var(--green)">0</div><div class="lbl">En ligne</div></div>
-  <div class="stat-card"><div class="num" id="statBlocked" style="color:var(--red)">0</div><div class="lbl">Bloqu&#xe9;es</div></div>
-  <div class="stat-card"><div class="num" id="statPaused" style="color:var(--yellow)">0</div><div class="lbl">En pause</div></div>
-</div>
-
-<div class="toolbar">
-  <input type="text" class="search-box" id="searchInput" placeholder="Rechercher par label, mod&#xe8;le, MAC..." oninput="renderBoxes()">
-  <button class="btn btn-green" onclick="loadBoxes()">&#x1F504; Actualiser</button>
-  <button class="btn btn-purple" onclick="openApkLibrary()">&#x1F4DA; Biblioth&#xe8;que APK</button>
-</div>
-
-<div class="boxes-grid" id="boxesGrid"></div>
-
-<!-- ── Modals ── -->
-<div class="modal-overlay" id="msgModal">
-  <div class="modal">
-    <h3>&#x1F4AC; Envoyer un message</h3>
-    <textarea id="msgText" rows="3" placeholder="Message &#xe0; afficher sur la box (20 secondes)..."></textarea>
-    <div class="modal-btns">
-      <button class="btn btn-gray" onclick="closeModal('msgModal')">Annuler</button>
-      <button class="btn btn-green" onclick="sendMessage()">Envoyer</button>
-    </div>
+<!-- ══ FENÊTRES ════════════════════════════════════════════════════════ -->
+<dialog class="dlg" id="confirmModal" aria-labelledby="confirmTitle">
+  <div class="dlg-card">
+    <h2 id="confirmTitle"></h2>
+    <div class="dlg-text" id="confirmText"></div>
+    <label class="check" id="confirmCheckWrap" hidden><input type="checkbox" id="confirmCheck"><span id="confirmCheckLabel"></span></label>
+    <div class="dlg-btns"><button class="btn sec" type="button" data-close>Annuler</button><button class="btn danger" type="button" id="confirmBtn">Confirmer</button></div>
   </div>
-</div>
+</dialog>
 
-<div class="modal-overlay" id="commentModal">
-  <div class="modal">
-    <h3>&#x1F4DD; Commentaire</h3>
-    <textarea id="commentText" rows="3" placeholder="Nom du partenaire, num&#xe9;ro de s&#xe9;rie, remarque..."></textarea>
-    <div class="modal-btns">
-      <button class="btn btn-gray" onclick="closeModal('commentModal')">Annuler</button>
-      <button class="btn btn-green" onclick="saveComment()">Sauvegarder</button>
-    </div>
+<dialog class="dlg" id="msgModal" aria-labelledby="msgTitle">
+  <div class="dlg-card">
+    <h2 id="msgTitle">Envoyer un message</h2>
+    <p class="dlg-sub">Le message s’affiche 20 secondes sur l’écran de la box.</p>
+    <textarea class="textarea" id="msgText" rows="3" placeholder="Votre message…"></textarea>
+    <div class="dlg-btns"><button class="btn sec" type="button" data-close>Annuler</button><button class="btn pri" type="button" id="msgSend" disabled><span data-ico="message"></span>Envoyer</button></div>
   </div>
-</div>
+</dialog>
 
-<div class="modal-overlay" id="confirmModal">
-  <div class="modal">
-    <h3 id="confirmTitle">Confirmation</h3>
-    <p id="confirmText"></p>
-    <div class="modal-btns">
-      <button class="btn btn-gray" onclick="closeModal('confirmModal')">Annuler</button>
-      <button class="btn btn-red" id="confirmBtn">Confirmer</button>
-    </div>
+<dialog class="dlg" id="commentModal" aria-labelledby="commentTitle">
+  <div class="dlg-card">
+    <h2 id="commentTitle">Note de la box</h2>
+    <p class="dlg-sub">La première ligne sert de nom dans la liste : nom du client, lieu, numéro de série…</p>
+    <textarea class="textarea" id="commentText" rows="3" placeholder="Ex. : Koné Adama, salon"></textarea>
+    <div class="dlg-btns"><button class="btn sec" type="button" data-close>Annuler</button><button class="btn pri" type="button" id="commentSave"><span data-ico="check"></span>Enregistrer</button></div>
   </div>
-</div>
+</dialog>
 
-<!-- Screenshot viewer -->
-<div class="modal-overlay" id="screenshotModal">
-  <div class="modal modal-wide">
-    <h3>&#x1F4F7; Screenshot &#x2014; <span id="screenshotBoxLabel"></span></h3>
-    <img id="screenshotImg" src="" alt="Screenshot">
-    <div style="font-size:.78rem;color:var(--text2);margin-top:8px;" id="screenshotTime"></div>
-    <div class="modal-btns">
-      <button class="btn btn-gray" onclick="closeModal('screenshotModal')">Fermer</button>
-      <a class="btn btn-blue" id="screenshotDlLink" href="" target="_blank" download>&#x2B07;&#xFE0F; T&#xe9;l&#xe9;charger</a>
-    </div>
+<dialog class="dlg wide" id="screenshotModal" aria-labelledby="screenshotBoxLabel">
+  <div class="dlg-card viewer">
+    <div class="dlg-head"><h2 id="screenshotBoxLabel"></h2><button class="iconbtn" type="button" data-close aria-label="Fermer" title="Fermer"><span data-ico="x"></span></button></div>
+    <img id="screenshotImg" src="data:," alt="">
+    <div class="viewer-foot"><span id="screenshotTime"></span>
+      <div class="dlg-btns"><a class="btn sec" id="screenshotDlLink" href="#" target="_blank" rel="noopener"><span data-ico="download"></span>Télécharger</a><button class="btn pri" type="button" id="viewerShot"><span data-ico="camera"></span>Nouvelle capture</button></div></div>
   </div>
-</div>
+</dialog>
 
-<!-- APK Library -->
-<div class="modal-overlay" id="apkLibraryModal">
-  <div class="modal modal-wide">
-    <h3>&#x1F4DA; Biblioth&#xe8;que APK</h3>
-    <div class="apk-list" id="apkLibraryList">
-      <div style="color:var(--text2);font-size:.85rem;padding:8px">Chargement...</div>
+<dialog class="dlg mid" id="apkLibraryModal" aria-labelledby="apkLibTitle">
+  <div class="dlg-card">
+    <div class="dlg-head"><h2 id="apkLibTitle">Bibliothèque APK</h2><button class="iconbtn" type="button" data-close aria-label="Fermer" title="Fermer"><span data-ico="x"></span></button></div>
+    <p class="dlg-sub">Les APK enregistrés ici peuvent être installés sur n’importe quelle box.</p>
+    <div class="apk-list" id="apkLibraryList"></div>
+    <div class="upload">
+      <b>Ajouter un APK</b>
+      <label class="field"><span>Nom de l’application</span><input class="input" type="text" id="apkNameInput" placeholder="Ex. : VLC, Kodi. Vide = mise à jour de BoxManager" autocomplete="off"></label>
+      <div class="file"><input type="file" id="apkFile" accept=".apk"><label for="apkFile" class="btn sec"><span data-ico="upload"></span>Choisir le fichier .apk</label><span id="apkFileName">Aucun fichier choisi</span></div>
+      <p class="warn-line" id="apkNameWarning"><span data-ico="alert"></span><span>Nom vide : ce fichier remplacera BoxManager, l’application principale des box.</span></p>
+      <div class="progress" id="apkProgress"><i id="apkProgressFill"></i></div>
     </div>
-    <div class="apk-upload-section">
-      <p style="color:var(--text2);font-size:.85rem;margin-bottom:10px;">&#x2795; Ajouter un APK :</p>
-      <div class="apk-upload-row">
-        <input type="text" id="apkNameInput" placeholder="Nom (ex: VLC, Kodi...) — vide = mise &#xe0; jour BoxManager"
-               oninput="onApkNameInput()">
-      </div>
-      <p id="apkNameWarning" style="color:var(--yellow);font-size:.8rem;margin-bottom:6px;display:none">
-        &#x26A0;&#xFE0F; Nom vide = remplacement de BoxManager principal
-      </p>
-      <input type="file" id="apkFile" accept=".apk" onchange="onApkSelected()">
-      <div class="progress-bar" id="apkProgress"><div class="progress-fill" id="apkProgressFill" style="width:0%"></div></div>
-    </div>
-    <div class="modal-btns">
-      <button class="btn btn-gray" onclick="closeModal('apkLibraryModal')">Fermer</button>
-      <button class="btn btn-purple" id="apkUploadBtn" onclick="uploadApkFile()" disabled>&#x2B06;&#xFE0F; Uploader</button>
-    </div>
+    <div class="dlg-btns"><button class="btn sec" type="button" data-close>Fermer</button><button class="btn pri" type="button" id="apkUploadBtn" disabled><span data-ico="upload"></span>Envoyer l’APK</button></div>
   </div>
-</div>
+</dialog>
 
-<!-- APK Selector (par box) -->
-<div class="modal-overlay" id="apkSelectModal">
-  <div class="modal">
-    <h3>&#x1F4E6; Installer un APK</h3>
-    <p style="color:var(--text2);font-size:.85rem;margin-bottom:12px;">Choisissez l'APK &#xe0; installer sur cette box :</p>
-    <div class="apk-list" id="apkSelectList">
-      <div style="color:var(--text2);font-size:.85rem;padding:8px">Chargement...</div>
-    </div>
-    <div class="modal-btns">
-      <button class="btn btn-gray" onclick="closeModal('apkSelectModal')">Annuler</button>
-    </div>
+<dialog class="dlg" id="apkSelectModal" aria-labelledby="apkSelTitle">
+  <div class="dlg-card">
+    <h2 id="apkSelTitle">Installer un APK</h2>
+    <p class="dlg-sub">Choisissez l’APK à installer sur cette box.</p>
+    <div class="apk-list" id="apkSelectList"></div>
+    <div class="dlg-btns"><button class="btn sec" type="button" data-close>Annuler</button></div>
   </div>
-</div>
+</dialog>
 
-</div><!-- /mainApp -->
-<div id="toast"></div>
+<div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">Le panel a besoin de JavaScript.</p></noscript>
 
 <script>
+// ══ ICÔNES (dessinées, trait 1,8) ═════════════════════════════════════
+var I = {
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.8"/>',
+  camera: '<path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
+  eye: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>',
+  eyeOff: '<path d="M3.5 3.5l17 17"/><path d="M10.4 6.2A9 9 0 0 1 12 6c6 0 9.5 6 9.5 6a16.6 16.6 0 0 1-2.9 3.5M6.6 7.7C4 9.4 2.5 12 2.5 12s3.5 6 9.5 6a8.6 8.6 0 0 0 3.9-.9"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/>',
+  reboot: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 4.2v4.6h-4.6"/>',
+  refresh: '<path d="M19.6 10.5A7.8 7.8 0 0 0 5.4 8"/><path d="M4.6 4.4v4.1h4.1"/><path d="M4.4 13.5A7.8 7.8 0 0 0 18.6 16"/><path d="M19.4 19.6v-4.1h-4.1"/>',
+  pause: '<path d="M9 5.5v13M15 5.5v13"/>',
+  play: '<path d="M8 5.5l11 6.5-11 6.5z"/>',
+  message: '<path d="M4.5 5.5h15v10.5H9.5l-5 4z"/>',
+  note: '<path d="M4.5 19.5h4l10.5-10.5-4-4L4.5 15.5z"/><path d="M13 7l4 4"/>',
+  apk: '<path d="M12 3.2l8 4.5v8.6L12 20.8l-8-4.5V7.7z"/><path d="M4.2 7.8L12 12.2l7.8-4.4M12 12.2v8.4"/>',
+  remote: '<rect x="8" y="2.8" width="8" height="18.4" rx="4"/><circle cx="12" cy="8" r="1.7"/><path d="M12 13.2v.1M12 16.6v.1"/>',
+  trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5"/>',
+  search: '<circle cx="11" cy="11" r="6.2"/><path d="M15.6 15.6l4.6 4.6"/>',
+  logout: '<path d="M14 4.5h5v15h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
+  layers: '<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>',
+  check: '<path d="M5 12.5l4.2 4.2L19 7"/>',
+  alert: '<path d="M12 4.2l8.6 15.3H3.4z"/><path d="M12 10v4.4M12 17v.1"/>',
+  chevron: '<path d="M9 5l7 7-7 7"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  download: '<path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
+  upload: '<path d="M12 15.5v-11"/><path d="M7.5 9L12 4.5 16.5 9"/><path d="M5 19.5h14"/>',
+  up: '<path d="M12 19V5M6.5 10.5L12 5l5.5 5.5"/>',
+  down: '<path d="M12 5v14M6.5 13.5L12 19l5.5-5.5"/>'
+};
+function ico(n, cls) { return '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (I[n] || '') + '</svg>'; }
+function spin() { return '<span class="spin" aria-hidden="true"></span>'; }
+document.querySelectorAll('[data-ico]').forEach(function (el) { el.outerHTML = ico(el.getAttribute('data-ico')); });
+
+// ══ SUPABASE ══════════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://ldzroeykznfvcpmeljpq.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkenJvZXlrem5mdmNwbWVsanBxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2NTQyOTcsImV4cCI6MjA4ODIzMDI5N30.G49WPMcqCHs5wTGxxCoLPeoqX2wrBA4qCNMNu9vDKBs';
+
 // ══ AUTH ══════════════════════════════════════════════════════════════
 // AUTH (Supabase Auth email/mot de passe)
 // Le panel s'authentifie via Supabase Auth. Le JWT utilisateur (role
@@ -300,35 +528,53 @@ function saveSession(s) { BM_SESSION = s; try { sessionStorage.setItem('bm_sessi
 function clearSession() { BM_SESSION = null; try { sessionStorage.removeItem('bm_session'); } catch(e) {} }
 function authToken() { return (BM_SESSION && BM_SESSION.access_token) ? BM_SESSION.access_token : SUPABASE_KEY; }
 
-function showApp()   { document.getElementById('loginScreen').style.display='none'; document.getElementById('mainApp').style.display='block'; }
-function showLogin() { document.getElementById('mainApp').style.display='none';     document.getElementById('loginScreen').style.display='flex'; }
-function showLoginError(msg) { var e=document.getElementById('loginError'); e.textContent='\u274C '+msg; e.style.display='block'; }
+function showApp()   { document.documentElement.classList.add('authed'); }
+function showLogin() {
+  document.documentElement.classList.remove('authed');
+  closeAllDialogs(); closeSheet(true);
+  setTimeout(function () { var e = document.getElementById('emailInput'); (e.value ? document.getElementById('passwordInput') : e).focus(); }, 0);
+}
+/** Oublie les données du parc à la déconnexion : rien de l'ancienne session ne s'affiche à la suivante. */
+function resetState() {
+  if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+  if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  allBoxes = []; loadedOnce = false; connOk = null; lastOkAt = 0; skewSamples = []; clockSkew = 0;
+  Object.keys(rowEls).forEach(function (id) { var el = rowEls[id]; if (el.parentNode) el.parentNode.removeChild(el); });
+  rowEls = {};
+}
+function showLoginError(msg) {
+  var e = document.getElementById('loginError');
+  e.innerHTML = ico('alert') + '<span>' + esc(msg) + '</span>';
+  e.classList.add('show');
+}
 
 function togglePwd() {
-  var i = document.getElementById('passwordInput'), b = document.getElementById('eyeBtn');
-  if (i.type === 'password') { i.type = 'text'; b.textContent = '\uD83D\uDE48'; }
-  else { i.type = 'password'; b.innerHTML = '&#x1F441;&#xFE0F;'; }
+  var i = document.getElementById('passwordInput'), b = document.getElementById('eyeBtn'), show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  b.innerHTML = ico(show ? 'eyeOff' : 'eye');
+  b.setAttribute('aria-pressed', show ? 'true' : 'false');
+  b.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
 }
 
 async function doLogin() {
   var email = (document.getElementById('emailInput').value||'').trim();
   var pwd   = document.getElementById('passwordInput').value||'';
   var btn   = document.getElementById('loginBtn');
-  document.getElementById('loginError').style.display='none';
-  if (!email || !pwd) { showLoginError('Entrez email et mot de passe'); return; }
-  btn.disabled = true; btn.textContent = 'Connexion...';
+  document.getElementById('loginError').classList.remove('show');
+  if (!email || !pwd) { showLoginError('Entrez votre e-mail et votre mot de passe.'); return; }
+  btn.disabled = true; btn.innerHTML = spin() + 'Connexion…';
   try {
     var r = await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password', {
       method:'POST', headers:{ 'apikey': SUPABASE_KEY, 'Content-Type':'application/json' },
       body: JSON.stringify({ email: email, password: pwd })
     });
     var data = await r.json().catch(function(){ return {}; });
-    if (!r.ok || !data.access_token) { showLoginError('Identifiants incorrects'); return; }
+    if (!r.ok || !data.access_token) { showLoginError('E-mail ou mot de passe incorrect.'); return; }
     saveSession({ access_token: data.access_token, refresh_token: data.refresh_token,
                   expires_at: Date.now() + ((data.expires_in||3600)*1000) });
     document.getElementById('passwordInput').value='';
     showApp(); init();
-  } catch(e) { showLoginError('Erreur r\u00e9seau'); }
+  } catch(e) { showLoginError('Réseau indisponible : vérifiez la connexion internet.'); }
   finally { btn.disabled = false; btn.textContent = 'Se connecter'; }
 }
 
@@ -349,18 +595,10 @@ async function refreshSession() {
 
 function forceLogout() {
   clearSession();
-  if (typeof refreshTimer !== 'undefined' && refreshTimer) clearInterval(refreshTimer);
+  resetState();
   showLogin();
-  showLoginError('Session expir\u00e9e, reconnectez-vous');
+  showLoginError('Session expirée : reconnectez-vous.');
 }
-
-// Restauration de session au chargement
-loadSession();
-if (BM_SESSION && BM_SESSION.access_token) { showApp(); }
-
-// ══ SUPABASE ══════════════════════════════════════════════════════════
-const SUPABASE_URL = 'https://ldzroeykznfvcpmeljpq.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkenJvZXlrem5mdmNwbWVsanBxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2NTQyOTcsImV4cCI6MjA4ODIzMDI5N30.G49WPMcqCHs5wTGxxCoLPeoqX2wrBA4qCNMNu9vDKBs';
 
 async function api(path, opts, _retried) {
   opts = opts || {};
@@ -381,17 +619,76 @@ async function storageUpload(path, blob, contentType, _retried) {
   return res;
 }
 
-async function getBoxes()      { var r = await api('boxes?select=*&order=created_at.asc'); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function getBoxes()      { var r = await api('boxes?select=*&order=created_at.asc'); if (!r.ok) throw new Error(r.status); noteServerDate(r); return r.json(); }
 async function patchBox(id, d) { return api('boxes?device_id=eq.'+encodeURIComponent(id), { method:'PATCH', body:JSON.stringify(d) }); }
 async function deleteBox(id)   { return api('boxes?device_id=eq.'+encodeURIComponent(id), { method:'DELETE' }); }
 
-// ══ STATE ══════════════════════════════════════════════════════════════
-var allBoxes = [], refreshTimer = null, activeId = null;
+// ══ HEURE DU SERVEUR ══════════════════════════════════════════════════
+// last_seen et screenshot_updated_at sont datés par le serveur (trigger now()).
+// Si l'horloge de ce PC ou de ce téléphone est fausse, on se cale sur l'en-tête
+// Date des réponses Supabase : « en ligne » et « il y a X s » restent justes.
+var clockSkew = 0, skewSamples = [];
+function noteServerDate(res) {
+  var d = res && res.headers && res.headers.get('Date'), t = d ? Date.parse(d) : 0;
+  if (!t) return;
+  skewSamples.push(t + 500 - Date.now());
+  if (skewSamples.length > 7) skewSamples.shift();
+  var s = skewSamples.slice().sort(function (a, b) { return a - b; }), m = s[Math.floor(s.length / 2)];
+  clockSkew = Math.abs(m) < 1500 ? 0 : m;
+}
+function now() { return Date.now() + clockSkew; }
+
+// ══ ÉTAT ══════════════════════════════════════════════════════════════
+var FILTERS = {
+  all:     function ()  { return true; },
+  online:  function (b) { return isOnline(b) && !b.paused; },
+  blocked: function (b) { return !!b.blocked; },
+  offline: function (b) { return !isOnline(b); },
+  paused:  function (b) { return !!b.paused; }
+};
+var allBoxes = [], refreshTimer = null, tickTimer = null, activeId = null;
+var selectedId = sessionGet('bm_sel') || null, filter = localGet('bm_filter') || 'all';
+if (!FILTERS[filter]) filter = 'all';
+var loading = false, reloadAfter = false, loadedOnce = false, lastOkAt = 0, lastPatchAt = 0, connOk = null;
+var RX_MARGIN = 2000;         // marge d'horloge : un heartbeat 2 s après l'envoi a forcément lu le blocage
+var PROOF_AFTER_RX = 3000;    // l'écran de blocage s'affiche dans les 3 s qui suivent sa réception
+
+function sessionGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function sessionSet(k, v) { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) {} }
+function localGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function localSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function mapLoad(k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } }
+function mapSave(k, m) { try { localStorage.setItem(k, JSON.stringify(m)); } catch (e) {} }
+function findBox(id) { for (var i = 0; i < allBoxes.length; i++) if (allBoxes[i].device_id === id) return allBoxes[i]; return null; }
 
 // ══ LOAD ══════════════════════════════════════════════════════════════
 async function loadBoxes() {
-  try { allBoxes = await getBoxes(); expireStaleCommands(allBoxes); renderBoxes(); setConnected(true); }
-  catch(e) { setConnected(false); showToast('Erreur connexion Supabase', true); }
+  if (!BM_SESSION) return;
+  if (loading) { reloadAfter = true; return; }
+  if (document.hidden && loadedOnce) return;      // onglet caché : on économise les données
+  loading = true;
+  var started = Date.now();
+  try {
+    var data = await getBoxes();
+    // Réponse partie avant une commande de ce panel : elle montrerait l'ancien état.
+    if (started < lastPatchAt) { reloadAfter = true; return; }
+    allBoxes = data;
+    expireStaleCommands(allBoxes);
+    tidyBlockTimes();
+    runAutoShots();
+    lastOkAt = Date.now(); loadedOnce = true;
+    setConnected(true);
+    render();
+  } catch (e) {
+    if (!BM_SESSION) return;                       // déconnecté entre-temps
+    var was = connOk;
+    setConnected(false);
+    if (!loadedOnce) render();
+    if (was !== false) showToast('Base injoignable : nouvel essai automatique toutes les 3 s.', true);
+  } finally {
+    loading = false;
+    if (reloadAfter) { reloadAfter = false; setTimeout(loadBoxes, 0); }
+  }
 }
 
 function isOnline(b) {
@@ -400,7 +697,7 @@ function isOnline(b) {
   // nettement supérieur (15s + latence réseau + marge) sinon la box clignote
   // "hors ligne" pendant ~3s à chaque cycle et ses boutons se désactivent en boucle.
   // 40s = tolère 2 heartbeats manqués avant de déclarer la box hors ligne.
-  return (Date.now() - new Date(b.last_seen).getTime()) / 1000 < 40;
+  return (now() - new Date(b.last_seen).getTime()) / 1000 < 40;
 }
 
 // En ligne d'abord (pause ensuite, avant hors ligne) : une box active ne doit jamais
@@ -413,142 +710,464 @@ function sortBoxes(list) {
     .map(function(x) { return x.b; });
 }
 
-function renderBoxes() {
-  var q = (document.getElementById('searchInput').value || '').toLowerCase();
-  var grid = document.getElementById('boxesGrid');
-  var list = q ? allBoxes.filter(function(b) {
-    return (b.label||'').toLowerCase().includes(q) || (b.model||'').toLowerCase().includes(q) ||
-           (b.mac_address||'').toLowerCase().includes(q) || (b.comment||'').toLowerCase().includes(q);
-  }) : allBoxes;
-  list = sortBoxes(list);
-  if (list.length === 0) {
-    grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="icon">&#x1F4ED;</div><p>'+(allBoxes.length===0?'Aucune box enregistr\u00e9e.':'Aucun r\u00e9sultat.')+'</p></div>';
-    updateStats(); return;
-  }
-  grid.innerHTML = list.map(buildCard).join('');
-  updateStats();
+// ══ AFFICHAGE ═════════════════════════════════════════════════════════
+// La note (comment) sert de nom : le label vaut presque toujours « google H_BOX ».
+function noteName(b) { var c = String(b.comment || '').trim(); return c ? c.split(/\r?\n/)[0].trim() : ''; }
+function macTail(b) { var m = String(b.mac_address || '').trim(); return m ? '…:' + m.slice(-5) : '…' + String(b.device_id || '').slice(-6); }
+function boxName(b) { return b ? (noteName(b) || 'Sans nom ' + macTail(b)) : 'cette box'; }
+function q(s) { return '« ' + s + ' »'; }
+function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function hay(b) { var m = b.mac_address || ''; return norm([b.comment, b.label, b.model, m, m.replace(/:/g, ''), b.device_id, b.apk_version].join(' ')); }
+function ts(s) { var t = s ? Date.parse(s) : 0; return isNaN(t) ? 0 : t; }
+
+var PEND = { reboot: 'Redémarrage…', shot: 'Capture en cours…', apk: 'Installation APK…', bt: 'Télécommande…' };
+function view(b) {
+  var online = isOnline(b), blocked = !!b.blocked, paused = !!b.paused;
+  return {
+    online: online, blocked: blocked, paused: paused,
+    led: online ? (paused ? ' pau' : ' on') : '',
+    canBlock: online && !paused,       // Bloquer : box en ligne et pas en pause
+    canPause: online && !blocked,      // Pause : box en ligne et pas bloquée
+    canReboot: online && !paused,      // Redémarrer : box en ligne et pas en pause
+    canDelete: !blocked && !paused,    // Supprimer : grisé si bloquée ou en pause
+    pend: b.reboot ? 'reboot' : b.request_screenshot ? 'shot' : b.install_apk ? 'apk' : b.reset_bt_remote ? 'bt' : ''
+  };
+}
+// seen : ajoute la fraîcheur du dernier signal (« vue 3 s ») ; sans elle pour les libellés ARIA,
+// qui ne doivent pas changer à chaque rafraîchissement.
+function stateText(b, v, seen) {
+  if (v.pend) return PEND[v.pend];
+  var age = b.last_seen ? since(ts(b.last_seen)) : '';
+  var off = v.online ? '' : (age ? 'hors ligne ' + age : 'jamais vue');          // forme courte, pour « Bloquée · hors ligne 41 min »
+  var fresh = seen && v.online && age ? ' · vue ' + age : '';
+  if (v.blocked) return 'Bloquée' + (off ? ' · ' + off : fresh);
+  if (v.paused) return 'En pause' + (off ? ' · ' + off : fresh);
+  if (v.online) return 'En ligne' + fresh;
+  return age ? 'Hors ligne depuis ' + age : 'Jamais vue';
+}
+function stateHtml(b, v) {
+  var t = esc(stateText(b, v, true));
+  if (v.pend) return '<span class="st">' + spin() + '<span class="t">' + t + '</span></span>';
+  return '<span class="st' + (v.blocked ? ' blk' : v.paused ? ' pau' : '') + '"><span class="t">' + t + '</span></span>';
+}
+function withParam(url, k, v) { return url + (url.indexOf('?') >= 0 ? '&' : '?') + k + '=' + encodeURIComponent(v); }
+function shotUrl(b) { return withParam(String(b.screenshot_url), 'v', String(ts(b.screenshot_updated_at) || 0)); }
+function thumbHtml(b) {
+  if (!b.screenshot_url) return '<span class="thumb none" title="Aucune capture"></span>';
+  var t = ts(b.screenshot_updated_at);
+  return '<img class="thumb" src="' + esc(shotUrl(b)) + '" alt="" loading="lazy" decoding="async" width="72" height="41"' + (t ? ' title="' + esc(shotLabel(t)) + '"' : '') + '>';
 }
 
-function buildCard(b) {
-  var online  = isOnline(b);
-  var blocked = !!b.blocked, paused = !!b.paused, rebooting = !!b.reboot;
-  var cardCls = blocked ? 'blocked' : paused ? 'paused' : !online ? 'offline' : '';
-  var dotCls  = paused ? 'paused' : online ? 'online' : 'offline';
+function setText(n, t) { if (n && n._t !== t) { n._t = t; n.textContent = t; } }
+function setHTML(n, h) { if (n && n._h !== h) { n._h = h; n.innerHTML = h; } }
+function setCls(n, c) { if (n && n.className !== c) n.className = c; }
+function setAttr(n, k, v) { if (n && n.getAttribute(k) !== v) n.setAttribute(k, v); }
 
-  var badge = blocked
-    ? '<span class="badge badge-blocked">&#x1F512; BLOQU\u00c9E</span>'
-    : paused
-      ? '<span class="badge badge-paused">&#x23F8; PAUSE</span>'
-      : online
-        ? '<span class="badge badge-online">&#x25CF; EN LIGNE</span>'
-        : '<span class="badge badge-offline">&#x25CB; HORS LIGNE</span>';
-
-  var macHtml = b.mac_address
-    ? '<span class="mac-value">'+esc(b.mac_address)+'</span>'
-    : '<span class="info-value" style="color:var(--text2)">—</span>';
-
-  var apkHtml = b.apk_version
-    ? '<span class="apk-badge">v'+esc(b.apk_version)+'</span>'
-    : '<span style="color:var(--text2);font-size:.8rem">—</span>';
-
-  var lastSeen = b.last_seen ? timeAgo(new Date(b.last_seen)) : 'jamais';
-  var comment  = b.comment ? '<div class="comment-box visible">&#x1F4AC; '+esc(b.comment)+'</div>' : '<div class="comment-box"></div>';
-
-  // Screenshot section
-  var screenshotSection = '';
-  if (b.request_screenshot) {
-    screenshotSection = '<div class="screenshot-section"><div class="screenshot-requesting">&#x23F3; Screenshot en cours...</div></div>';
-  } else if (b.screenshot_url) {
-    var scrTime = b.screenshot_updated_at ? timeAgo(new Date(b.screenshot_updated_at)) : '';
-    screenshotSection = '<div class="screenshot-section">'
-      + '<img class="screenshot-thumb" src="'+esc(b.screenshot_url)+'" alt="Screenshot" '
-      + 'onclick="viewScreenshot(\''+ea(b.screenshot_url)+'\',\''+ea(b.label||b.device_id)+'\',\''+ea(b.screenshot_updated_at||'')+'\')"/>'
-      + '<div class="screenshot-info">&#x1F4F7; '+scrTime+'</div></div>';
-  }
-
-  var did = ea(b.device_id);
-
-  // Boutons existants
-  var btnBlock = blocked
-    ? '<button class="btn btn-green" onclick="unblockBox(\''+did+'\')">&#x1F513; D\u00e9bloquer</button>'
-    : '<button class="btn btn-red" onclick="blockBox(\''+did+'\')"'+((!online||paused)?' disabled':'')+'>&#x1F512; Bloquer</button>';
-
-  var btnPause = paused
-    ? '<button class="btn btn-green" onclick="resumeBox(\''+did+'\')">&#x25B6; Reprendre</button>'
-    : '<button class="btn btn-yellow" onclick="pauseBox(\''+did+'\')"'+((!online||blocked)?' disabled':'')+'>&#x23F8; Pause</button>';
-
-  var btnReboot = rebooting
-    ? '<button class="btn" disabled>&#x23F3; Reboot...</button>'
-    : '<button class="btn btn-blue" onclick="rebootBox(\''+did+'\')"'+((!online||paused)?' disabled':'')+'>&#x1F504; Reboot</button>';
-
-  var btnMsg  = '<button class="btn btn-gray" onclick="openMsgModal(\''+did+'\')"'+(!online?' disabled':'')+'>&#x1F4AC; Message</button>';
-  var btnNote = '<button class="btn btn-gray" data-cmt="'+esc(b.comment||'')+'" onclick="openCommentModal(\''+did+'\',this.dataset.cmt)">&#x1F4DD; Note</button>';
-  var btnDel  = '<button class="btn btn-red" onclick="confirmDelete(\''+did+'\',\''+ea(b.label||b.device_id)+'\')"'+((blocked||paused)?' disabled':'')+'>&#x1F5D1;&#xFE0F;</button>';
-
-  var scrRequesting = !!b.request_screenshot;
-  var btnScreenshot = scrRequesting
-    ? '<button class="btn btn-gray" disabled>&#x23F3; Screenshot...</button>'
-    : '<button class="btn btn-gray" onclick="requestScreenshot(\''+did+'\')"'+(!online?' disabled':'')+'>&#x1F4F7; Screenshot</button>';
-
-
-  var btnApk = b.install_apk
-    ? '<button class="btn btn-gray" disabled>&#x23F3; Install...</button>'
-    : '<button class="btn btn-purple" onclick="openApkSelector(\''+did+'\')"'+(!online?' disabled title="Box hors ligne"':'')+'>&#x1F4E6; Installer APK</button>';
-
-  var btnBtRemote = b.reset_bt_remote
-    ? '<button class="btn btn-gray" disabled>&#x23F3; Télécommande...</button>'
-    : '<button class="btn btn-gray" onclick="resetBtRemote(\''+did+'\',\''+ea(b.label||b.device_id)+'\')"'+(!online?' disabled':'')+' title="Oublier l\'appairage Bluetooth de la télécommande">&#x1F3AE; Reset télécommande</button>';
-
-  return '<div class="box-card '+cardCls+'">'
-    +'<div class="card-header"><div class="online-dot '+dotCls+'"></div><div class="card-label">'+esc(b.label||b.device_id)+'</div>'+badge+'</div>'
-    +'<div class="info-rows">'
-      +'<div class="info-row"><span class="info-icon">&#x1F4F1;</span><span class="info-label">Mod\u00e8le</span><span class="info-value">'+esc(b.model||'—')+'</span></div>'
-      +'<div class="info-row"><span class="info-icon">&#x1F517;</span><span class="info-label">MAC</span>'+macHtml+'</div>'
-      +'<div class="info-row"><span class="info-icon">&#x1F4BB;</span><span class="info-label">Version</span>'+apkHtml+'</div>'
-      +'<div class="info-row"><span class="info-icon">&#x1F550;</span><span class="info-label">Vu</span><span class="info-time">'+lastSeen+'</span></div>'
-    +'</div>'
-    +screenshotSection
-    +comment
-    +'<div class="card-actions">'
-      +btnBlock+btnPause+btnReboot+btnMsg+btnNote
-      +'<br style="width:100%;height:0;flex-basis:100%;border:0;margin:2px 0">'
-      +btnScreenshot+btnApk+btnBtRemote+btnDel
-    +'</div>'
-  +'</div>';
+function render() {
+  if (!document.documentElement.classList.contains('authed')) return;
+  var qv = norm((document.getElementById('searchInput').value || '').trim());
+  var counts = { all: 0, online: 0, blocked: 0, offline: 0, paused: 0 };
+  allBoxes.forEach(function (b) { for (var k in FILTERS) if (FILTERS[k](b)) counts[k]++; });
+  for (var k in counts) setText(document.getElementById('n-' + k), loadedOnce ? String(counts[k]) : '…');
+  var list = sortBoxes(allBoxes.filter(function (b) { return FILTERS[filter](b) && (!qv || hay(b).indexOf(qv) >= 0); }));
+  renderRows(list, qv);
+  setText(document.getElementById('countText'), !loadedOnce ? '' : (filter === 'all' && !qv)
+    ? allBoxes.length + ' box · triées : en ligne d’abord' : list.length + ' sur ' + allBoxes.length + ' box');
+  renderDoor();
 }
 
-function updateStats() {
-  document.getElementById('statTotal').textContent   = allBoxes.length;
-  document.getElementById('statOnline').textContent  = allBoxes.filter(function(b){ return isOnline(b) && !b.paused; }).length;
-  document.getElementById('statBlocked').textContent = allBoxes.filter(function(b){ return b.blocked; }).length;
-  document.getElementById('statPaused').textContent  = allBoxes.filter(function(b){ return b.paused; }).length;
+var ROW_TPL = '<div class="c-box"><i class="led"></i><div class="nm"><button type="button" class="rowbtn"><b></b></button><small></small></div></div>'
+  + '<span class="c-model"></span><span class="c-ver"></span><span class="c-state"></span><span class="c-shot"></span>'
+  + '<span class="c-brk"><button type="button" class="brk"><span class="win"></span><span class="lever"><i></i></span></button></span>';
+var rowEls = {};
+
+function renderRows(list, qv) {
+  var host = document.getElementById('rows'), empty = document.getElementById('emptyState'), keep = {};
+  list.forEach(function (b, i) {
+    var id = b.device_id, el = rowEls[id];
+    keep[id] = true;
+    if (!el) { el = document.createElement('div'); el.className = 'tr'; el.setAttribute('data-id', id); el.innerHTML = ROW_TPL; rowEls[id] = el; }
+    fillRow(el, b);
+    if (host.children[i] !== el) host.insertBefore(el, host.children[i] || null);
+  });
+  Object.keys(rowEls).forEach(function (id) {
+    if (!keep[id]) { var el = rowEls[id]; if (el.parentNode) el.parentNode.removeChild(el); delete rowEls[id]; }
+  });
+  var kind = !loadedOnce ? (connOk === false ? 'error' : 'loading') : !allBoxes.length ? 'none' : !list.length ? 'nomatch' : '';
+  host.hidden = !!kind; empty.hidden = !kind;
+  if (kind) setHTML(empty, emptyHtml(kind, qv));
+}
+
+function fillRow(el, b) {
+  var v = view(b), p = el._p || (el._p = {
+    led: el.querySelector('.led'), btn: el.querySelector('.rowbtn'), sub: el.querySelector('.nm small'),
+    model: el.querySelector('.c-model'), ver: el.querySelector('.c-ver'), state: el.querySelector('.c-state'),
+    shot: el.querySelector('.c-shot'), brk: el.querySelector('.brk')
+  });
+  var nm = noteName(b), name = nm || 'Sans nom ' + macTail(b);
+  setCls(el, 'tr' + (b.device_id === selectedId ? ' sel' : '') + (v.online ? '' : ' offline'));
+  setCls(p.led, 'led' + v.led);
+  setText(p.btn.firstChild, name);
+  setCls(p.btn.firstChild, nm ? '' : 'none');
+  setAttr(p.btn, 'aria-label', name + ' : ' + stateText(b, v));
+  setText(p.sub, nm ? macTail(b) : 'note vide');
+  setCls(p.sub, nm ? '' : 'nonote');
+  setText(p.model, b.model || '—');
+  setText(p.ver, b.apk_version || '—');
+  setHTML(p.state, stateHtml(b, v));
+  setHTML(p.shot, thumbHtml(b));
+  fillBreaker(p.brk, b, v);
+}
+
+// Le disjoncteur garde le même levier : seul son état change, le levier glisse.
+function fillBreaker(btn, b, v) {
+  var name = boxName(b), dis = !v.blocked && !v.canBlock;
+  var label = (v.blocked ? 'Débloquer ' : 'Bloquer ') + name;
+  setAttr(btn, 'data-act', v.blocked ? 'unblock' : 'block');
+  setAttr(btn, 'aria-disabled', dis ? 'true' : 'false');
+  setAttr(btn, 'data-why', dis ? 'Impossible de bloquer ' + q(name) + ' : box ' + (v.online ? 'en pause' : 'hors ligne') + '.' : '');
+  setAttr(btn, 'title', dis ? (v.online ? 'Box en pause : blocage impossible' : 'Box hors ligne : blocage impossible') : label);
+  setAttr(btn, 'aria-label', label);
+  btn.classList.toggle('dis', dis);
+  var win = btn.querySelector('.win'), lever = btn.querySelector('.lever');
+  if (win) { win.classList.toggle('on', !v.blocked); win.classList.toggle('off', v.blocked); setText(win, v.blocked ? 'O' : 'I'); }
+  if (lever) lever.classList.toggle('down', v.blocked);
+}
+
+function emptyHtml(kind, qv) {
+  if (kind === 'loading') return spin() + '<p>Chargement des box…</p>';
+  if (kind === 'error') return ico('alert') + '<b>Base injoignable</b><p>Nouvel essai automatique toutes les 3 s. Vérifiez la connexion internet.</p>';
+  if (kind === 'none') return '<span class="lever"><i></i></span><b>Aucune box enregistrée</b><p>Une box apparaît ici dès sa première connexion, une fois BoxManager installé avec INSTALLER_BOX.bat.</p>';
+  var label = { online: 'en ligne', blocked: 'bloquée', offline: 'hors ligne', paused: 'en pause' }[filter];
+  return '<b>Aucune box ne correspond</b><p>' + (qv ? 'Aucun résultat pour ' + q(esc(document.getElementById('searchInput').value.trim())) + (label ? ' parmi les box ' + label + 's' : '') + '.'
+    : 'Aucune box ' + label + ' pour le moment.') + '</p><button type="button" class="btn sec" data-act="reset-filters">Voir toutes les box</button>';
+}
+
+// ══ FICHE (la porte du coffret) ═══════════════════════════════════════
+var DOOR_TPL =
+  '<div class="door-empty" data-p="empty"><span class="lever"><i></i></span><b>Aucune box choisie</b><p>Cliquez une ligne pour voir sa dernière capture et ses commandes.</p>'
+  + '<p class="hint"><span><kbd>/</kbd>rechercher</span><span><kbd>' + ico('up') + '<span class="sr">flèche haut</span></kbd><kbd>' + ico('down') + '<span class="sr">flèche bas</span></kbd>passer d’une box à l’autre</span></p></div>'
+  + '<div class="door-body" data-p="body" hidden>'
+  + '<div class="sheet-top"><button type="button" class="back" data-act="close">' + ico('chevron') + 'Toutes les box</button>'
+  + '<span class="conn" title="Connexion du panel à la base"><i class="led" data-p="conn"></i><b class="cap">Général</b></span></div>'
+  + '<div class="door-in">'
+  + '<div class="dh"><h2 data-p="name"></h2><p data-p="sub"></p><div class="line" data-p="line"></div></div>'
+  + '<div class="breaker"><button type="button" class="brk" data-p="lever" tabindex="-1" aria-hidden="true"><span class="lever big"><i></i></span></button>'
+  + '<div class="txt"><b data-p="bTitle"></b><div class="sub" data-p="bSub"></div></div><button type="button" class="btn" data-p="bBtn"></button></div>'
+  + '<p class="why" data-p="bWhy" hidden></p>'
+  + '<figure class="photo"><button type="button" class="shotview" data-act="view" data-p="view" aria-label="Agrandir la capture"><img data-p="img" src="data:," alt="Dernière capture de l’écran de la box"></button>'
+  + '<div class="none" data-p="none">Aucune capture pour l’instant.</div>'
+  + '<button type="button" class="shoot" data-act="shot" data-p="shoot"><span class="sh-i" data-p="shI"></span><span data-p="shT"></span></button>'
+  + '<figcaption data-p="cap"></figcaption></figure>'
+  + '<div class="acts" data-p="acts"></div>'
+  + '<dl class="facts" data-p="facts"></dl>'
+  + '<button type="button" class="remove" data-act="delete" data-p="remove"></button>'
+  + '</div></div>';
+var doorP = null;
+function doorParts() {
+  if (doorP) return doorP;
+  var d = document.getElementById('door');
+  d.innerHTML = DOOR_TPL; doorP = {};
+  d.querySelectorAll('[data-p]').forEach(function (n) { doorP[n.getAttribute('data-p')] = n; });
+  return doorP;
+}
+
+function renderDoor() {
+  var p = doorParts(), b = selectedId ? findBox(selectedId) : null;
+  if (selectedId && loadedOnce && !b) { selectedId = null; sessionSet('bm_sel', ''); closeSheet(); }   // box supprimée ailleurs
+  p.empty.hidden = !!b; p.body.hidden = !b;
+  setCls(p.conn, 'led' + (connOk ? ' on' : connOk === false ? ' red' : ''));
+  refreshViewer();
+  if (!b) return;
+  var v = view(b), nm = noteName(b), at = mapLoad('bm_block_at')[b.device_id];
+
+  setText(p.name, nm || 'Sans nom ' + macTail(b));
+  setText(p.sub, (b.label || b.model || 'Box') + ' · ' + (b.mac_address || 'MAC inconnue'));
+  setHTML(p.line, '<i class="led' + v.led + '"></i><span>' + esc(lineText(b, v)) + '</span>');
+
+  // Disjoncteur : état, suivi de la commande, bouton
+  fillBreaker(p.lever, b, v);
+  setText(p.bTitle, v.blocked ? 'Bloquée' : 'En service');
+  setCls(p.bTitle, 'cap ' + (v.blocked ? 'blk' : 'ok'));
+  setHTML(p.bSub, breakerSub(b, v, at));
+  setCls(p.bBtn, 'btn ' + (v.blocked ? 'pri' : 'danger'));
+  setHTML(p.bBtn, v.blocked ? ico('unlock') + 'Débloquer' : ico('lock') + 'Bloquer');
+  setAttr(p.bBtn, 'data-act', v.blocked ? 'unblock' : 'block');
+  p.bBtn.disabled = !v.blocked && !v.canBlock;
+  var why = !v.blocked && !v.canBlock ? (v.online ? 'Box en pause : reprenez-la pour pouvoir la bloquer.' : 'Box hors ligne : le blocage sera possible dès qu’elle répondra.') : '';
+  setText(p.bWhy, why); p.bWhy.hidden = !why;
+
+  // Capture + preuve
+  var has = !!b.screenshot_url;
+  p.view.hidden = !has; p.none.hidden = has;
+  if (has) { var src = shotUrl(b); if (p.img.getAttribute('src') !== src) p.img.setAttribute('src', src); }
+  var auto = v.blocked && mapLoad('bm_autoshot')[b.device_id];
+  var st = b.request_screenshot ? 'pend' : auto ? 'auto' : 'idle';
+  setHTML(p.shI, st === 'idle' ? ico('camera') : spin());
+  setText(p.shT, st === 'pend' ? 'Capture en cours…' : st === 'auto' ? 'Capture de contrôle en attente' : has ? 'Nouvelle capture' : 'Prendre une capture');
+  p.shoot.disabled = st !== 'idle' || !v.online;
+  setAttr(p.shoot, 'title', st === 'idle' && !v.online ? 'Box hors ligne : capture impossible' : '');
+  setHTML(p.cap, has ? captionHtml(b, v, at) : '');
+  p.cap.hidden = !has || !ts(b.screenshot_updated_at);
+
+  setHTML(p.acts, actsHtml(b, v));
+  setHTML(p.facts, fact('MAC', b.mac_address) + fact('Version', b.apk_version) + fact('ID box', b.device_id)
+    + fact('Ajoutée le', b.created_at ? new Date(b.created_at).toLocaleDateString('fr-FR') : ''));
+  setHTML(p.remove, ico('trash') + '<span>Supprimer et libérer la box</span>'
+    + (v.canDelete ? '' : '<small>' + (v.blocked ? 'débloquez-la d’abord' : 'reprenez-la d’abord') + '</small>'));
+  p.remove.disabled = !v.canDelete;
+}
+
+function lineText(b, v) {
+  var parts = [v.online ? 'En ligne' : 'Hors ligne'];
+  if (v.paused) parts.push('en pause');
+  parts.push(b.last_seen ? 'vue ' + ago(ts(b.last_seen)) : 'jamais vue');
+  if (b.apk_version) parts.push('v' + b.apk_version);
+  return parts.join(' · ');
+}
+// Suivi du blocage : envoyé → reçu par la box → capture de contrôle.
+// La box lit son état à chaque heartbeat (last_seen, daté par le serveur) : le premier
+// heartbeat postérieur à l'envoi prouve qu'elle a reçu le blocage. Son heure est mémorisée.
+function blockRx(b, at) {
+  if (!at) return 0;
+  var m = mapLoad('bm_block_rx'), rx = m[b.device_id], seen = ts(b.last_seen);
+  if (rx && rx > at) return rx;
+  if (seen > at + RX_MARGIN) { m[b.device_id] = seen; mapSave('bm_block_rx', m); return seen; }
+  return 0;
+}
+function breakerSub(b, v, at) {
+  if (!v.blocked) return '<span>Aucun blocage</span>' + (v.paused ? '<span>Box en pause</span>' : '');
+  if (!at) return '<span>Blocage actif</span>';
+  var when = isToday(at) ? hms(at) : 'le ' + dm(at) + ' à ' + hm(at);
+  if (blockRx(b, at)) return '<span>Depuis ' + when + '</span><span class="ok">' + ico('check') + 'Reçu par la box</span>';
+  return '<span>Envoyé ' + (isToday(at) ? 'à ' : '') + when + '</span><span>' + spin() + 'En attente de la box</span>';
+}
+/** [texte de gauche, heure] de la légende d'une capture. Box bloquée depuis ce panel :
+ *  la capture ne vaut preuve que prise après la réception du blocage par la box. */
+function captionParts(b, v, at) {
+  var t = ts(b.screenshot_updated_at);
+  if (!t) return null;
+  if (v.blocked && at) {
+    var rx = blockRx(b, at), proof = rx && t >= rx + PROOF_AFTER_RX
+      ? '<span class="proof ok">' + ico('check') + 'Prise ' + dur(t - at) + ' après le blocage</span>'
+      : '<span class="proof warn">' + ico('alert') + (t >= at ? 'Prise trop tôt après le blocage' : 'Prise avant le blocage') + '</span>';
+    return [proof, '<span class="mono">' + (isToday(t) ? hms(t) : dm(t) + ' ' + hm(t)) + '</span> · ' + ago(t)];
+  }
+  return ['<span>' + esc(shotLabel(t)) + '</span>', ago(t)];
+}
+function captionHtml(b, v, at) { var p = captionParts(b, v, at); return p ? p[0] + '<span class="when">' + p[1] + '</span>' : ''; }
+function actItem(act, icon, label, ok, why) {
+  return '<button type="button" data-act="' + act + '"' + (ok ? '' : ' disabled') + '>' + ico(icon) + '<span>' + label + '</span>'
+    + (ok ? ico('chevron', 'chev') : '<small>' + why + '</small>') + '</button>';
+}
+function actsHtml(b, v) {
+  var off = 'box hors ligne', h = '';
+  h += v.paused ? actItem('resume', 'play', 'Reprendre', true) : actItem('pause', 'pause', 'Mettre en pause', v.canPause, v.online ? 'box bloquée' : off);
+  h += b.reboot ? actItem('reboot', 'reboot', 'Redémarrer', false, 'en cours…') : actItem('reboot', 'reboot', 'Redémarrer', v.canReboot, v.online ? 'box en pause' : off);
+  h += actItem('msg', 'message', 'Envoyer un message', v.online, off);
+  h += actItem('note', 'note', 'Modifier la note', true);
+  h += b.install_apk ? actItem('apk', 'apk', 'Installer un APK', false, 'installation en cours…') : actItem('apk', 'apk', 'Installer un APK', v.online, off);
+  var old = apkCode(b) < BT_RESET_MIN_CODE;
+  h += b.reset_bt_remote ? actItem('bt', 'remote', 'Réinitialiser la télécommande', false, 'en cours…')
+    : actItem('bt', 'remote', 'Réinitialiser la télécommande', v.online && !old, v.online ? 'APK 1.2 requise' : off);
+  return h;
+}
+function fact(k, val) { return '<div><dt>' + k + '</dt><dd>' + esc(val || '—') + '</dd></div>'; }
+
+// ══ SÉLECTION, FICHE PLEIN ÉCRAN ══════════════════════════════════════
+function isCompact() { return window.matchMedia('(max-width: 900px)').matches; }
+function select(id, o) {
+  o = o || {};
+  selectedId = id; sessionSet('bm_sel', id);
+  Object.keys(rowEls).forEach(function (k) { rowEls[k].classList.toggle('sel', k === id); });
+  renderDoor();
+  var el = rowEls[id];
+  if (el && o.focus) { el.querySelector('.rowbtn').focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); }
+  if (isCompact() && !o.noSheet) openSheet();
+}
+function openSheet() {
+  if (document.body.classList.contains('detail')) return;
+  document.body.classList.add('detail');
+  try { history.pushState({ bmSheet: 1 }, ''); } catch (e) {}
+  document.getElementById('door').scrollTop = 0;
+  setTimeout(function () { var bk = document.querySelector('#door .back'); if (bk) bk.focus({ preventScroll: true }); }, 30);
+}
+function closeSheet(silent) {
+  if (!document.body.classList.contains('detail')) return;
+  document.body.classList.remove('detail');
+  if (!silent && history.state && history.state.bmSheet) { try { history.back(); } catch (e) {} }
+  var el = selectedId && rowEls[selectedId];
+  if (el && !silent) el.querySelector('.rowbtn').focus({ preventScroll: true });
+}
+function moveSel(d) {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#rows .tr'));
+  if (!rows.length) return;
+  var i = rows.findIndex(function (r) { return r.getAttribute('data-id') === selectedId; });
+  var j = i < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, i + d));
+  select(rows[j].getAttribute('data-id'), { noSheet: true, focus: true });
+}
+
+// ══ COMMANDES ═════════════════════════════════════════════════════════
+function act(name, id) {
+  if (name === 'close') return closeSheet();
+  if (name === 'reset-filters') return resetFilters();
+  if (!id) return;
+  switch (name) {
+    case 'block':   return confirmBlock(id);
+    case 'unblock': return confirmUnblock(id);
+    case 'pause':   return pauseBox(id);
+    case 'resume':  return resumeBox(id);
+    case 'reboot':  return confirmReboot(id);
+    case 'shot':    return requestScreenshot(id);
+    case 'view':    return viewScreenshot(id);
+    case 'msg':     return openMsgModal(id);
+    case 'note':    return openCommentModal(id);
+    case 'apk':     return openApkSelector(id);
+    case 'bt':      return resetBtRemote(id);
+    case 'delete':  return confirmDelete(id);
+  }
+}
+
+/** Envoie une commande ; affiche l'erreur et rend false si elle n'est pas partie.
+ *  lastPatchAt avant ET après l'envoi : toute lecture partie avant la fin de la commande est ignorée. */
+async function send(id, fields) {
+  lastPatchAt = Date.now();
+  try {
+    var r = await patchBox(id, fields);
+    lastPatchAt = Date.now();
+    if (!r.ok) { showToast('La commande n’a pas été enregistrée (erreur ' + r.status + '). Réessayez.', true); return false; }
+    return true;
+  } catch (e) { showToast('Réseau indisponible : la commande n’est pas partie.', true); return false; }
+}
+function setLocal(b, fields) { Object.assign(b, fields); render(); }
+
+function confirmBlock(id) {
+  var b = findBox(id); if (!b) return;
+  if (!isOnline(b) || b.paused) { showToast('Impossible de bloquer ' + q(esc(boxName(b))) + ' : box ' + (b.paused ? 'en pause' : 'hors ligne') + '.', true); return; }
+  askConfirm({
+    title: 'Bloquer ' + q(boxName(b)) + ' ?',
+    html: '<p>La box affichera l’écran de blocage : le client ne pourra plus l’utiliser jusqu’au déblocage.</p>',
+    check: 'Prendre une capture de contrôle dès que la box a reçu le blocage',
+    checked: localGet('bm_autoshot_pref') !== '0',
+    ok: 'Bloquer', tone: 'danger', icon: 'lock', focusOk: true,
+    onOk: function (withShot) { localSet('bm_autoshot_pref', withShot ? '1' : '0'); blockBox(id, withShot); }
+  });
+}
+function confirmUnblock(id) {
+  var b = findBox(id); if (!b) return;
+  askConfirm({
+    title: 'Débloquer ' + q(boxName(b)) + ' ?',
+    html: '<p>La box redevient utilisable par le client.</p>' + (isOnline(b) ? ''
+      : '<p class="note warn">' + ico('alert') + '<span>Box hors ligne : le déblocage s’appliquera à sa prochaine connexion.</span></p>'),
+    ok: 'Débloquer', tone: 'pri', icon: 'unlock', focusOk: true,
+    onOk: function () { unblockBox(id); }
+  });
 }
 
 // ══ ACTIONS EXISTANTES ════════════════════════════════════════════════
-async function blockBox(id)   { await patchBox(id,{blocked:true});  showToast('Box bloqu\u00e9e');        loadBoxes(); }
-async function unblockBox(id) { await patchBox(id,{blocked:false}); showToast('Box d\u00e9bloqu\u00e9e'); loadBoxes(); }
-async function pauseBox(id)   { await patchBox(id,{paused:true});   showToast('Box mise en pause');       loadBoxes(); }
-async function resumeBox(id)  { await patchBox(id,{paused:false});  showToast('Box reprise');             loadBoxes(); }
-async function rebootBox(id)  { await patchBox(id,{reboot:true}); markCmdSent(id,'reboot'); showToast('Commande reboot envoy\u00e9e'); loadBoxes(); }
+async function blockBox(id, withShot) {
+  var b = findBox(id); if (!b) return;
+  if (!isOnline(b) || b.paused) { showToast('Impossible de bloquer ' + q(esc(boxName(b))) + ' : son état a changé.', true); return; }
+  setLocal(b, { blocked: true });
+  if (!(await send(id, { blocked: true }))) { setLocal(b, { blocked: false }); return; }
+  var m = mapLoad('bm_block_at'); m[id] = now(); mapSave('bm_block_at', m);
+  var r = mapLoad('bm_block_rx'); delete r[id]; mapSave('bm_block_rx', r);
+  var a = mapLoad('bm_autoshot'); if (withShot) a[id] = now(); else delete a[id]; mapSave('bm_autoshot', a);
+  showToast('Blocage envoyé à ' + q(esc(boxName(b))) + (withShot ? ' : capture de contrôle dès réception.' : '.'));
+  render(); loadBoxes();
+}
+async function unblockBox(id) {
+  var b = findBox(id); if (!b) return;
+  setLocal(b, { blocked: false });
+  if (!(await send(id, { blocked: false }))) { setLocal(b, { blocked: true }); return; }
+  var m = mapLoad('bm_block_at'); delete m[id]; mapSave('bm_block_at', m);
+  var r = mapLoad('bm_block_rx'); delete r[id]; mapSave('bm_block_rx', r);
+  var a = mapLoad('bm_autoshot'); delete a[id]; mapSave('bm_autoshot', a);
+  showToast('Déblocage envoyé à ' + q(esc(boxName(b))) + '.');
+  loadBoxes();
+}
+async function pauseBox(id) {
+  var b = findBox(id); if (!b) return;
+  setLocal(b, { paused: true });
+  if (!(await send(id, { paused: true }))) { setLocal(b, { paused: false }); return; }
+  showToast(q(esc(boxName(b))) + ' mise en pause.'); loadBoxes();
+}
+async function resumeBox(id) {
+  var b = findBox(id); if (!b) return;
+  setLocal(b, { paused: false });
+  if (!(await send(id, { paused: false }))) { setLocal(b, { paused: true }); return; }
+  showToast(q(esc(boxName(b))) + ' reprise.'); loadBoxes();
+}
+function confirmReboot(id) {
+  var b = findBox(id); if (!b) return;
+  askConfirm({
+    title: 'Redémarrer ' + q(boxName(b)) + ' ?',
+    html: '<p>La box redémarre : le client perd l’image le temps du redémarrage.</p>',
+    ok: 'Redémarrer', tone: 'pri', icon: 'reboot', focusOk: true,
+    onOk: function () { rebootBox(id); }
+  });
+}
+async function rebootBox(id) {
+  var b = findBox(id); if (!b) return;
+  if (!(await send(id, { reboot: true }))) return;
+  markCmdSent(id, 'reboot'); setLocal(b, { reboot: true });
+  showToast('Redémarrage envoyé à ' + q(esc(boxName(b))) + '.'); loadBoxes();
+}
 
-// ══ NOUVELLES ACTIONS ═════════════════════════════════════════════════
-
+// ══ CAPTURES ══════════════════════════════════════════════════════════
 /** Demander un screenshot de la box */
-async function requestScreenshot(id) {
-  await patchBox(id, { request_screenshot: true });
+async function requestScreenshot(id, auto) {
+  var b = findBox(id); if (!b || b.request_screenshot) return;
+  setLocal(b, { request_screenshot: true });           // affichage immédiat, annulé si l'envoi échoue
+  if (!(await send(id, { request_screenshot: true }))) { setLocal(b, { request_screenshot: false }); return; }
   markCmdSent(id, 'request_screenshot');
-  showToast('&#x1F4F7; Screenshot demand\u00e9...');
+  showToast((auto ? 'Capture de contrôle demandée à ' : 'Capture demandée à ') + q(esc(boxName(b))) + '.');
   loadBoxes();
 }
 
-/** Afficher le screenshot en plein écran */
-function viewScreenshot(url, label, updatedAt) {
-  document.getElementById('screenshotImg').src = url + '&nocache=' + Date.now();
-  document.getElementById('screenshotBoxLabel').textContent = label;
-  document.getElementById('screenshotTime').textContent = updatedAt
-    ? 'Pris ' + timeAgo(new Date(updatedAt)) : '';
-  document.getElementById('screenshotDlLink').href = url;
+/** Capture de contrôle après un blocage : demandée dès que la box a reçu le blocage
+ *  et que l'écran de blocage a eu le temps de s'afficher (3 s). La box la prend à son
+ *  heartbeat suivant (toutes les 15 s) : la capture arrive environ 15 à 35 s après le blocage. */
+function runAutoShots() {
+  var a = mapLoad('bm_autoshot'), at = mapLoad('bm_block_at'), t = now(), changed = false;
+  Object.keys(a).forEach(function (id) {
+    var b = findBox(id), sent = at[id] || a[id];
+    if (!b || !b.blocked || t - sent > 600000) { delete a[id]; changed = true; return; }   // débloquée, supprimée ou trop ancienne
+    var rx = blockRx(b, sent);
+    if (!rx || t < rx + PROOF_AFTER_RX || !isOnline(b) || b.request_screenshot) return;
+    delete a[id]; changed = true;
+    requestScreenshot(id, true);
+  });
+  if (changed) mapSave('bm_autoshot', a);
+}
+function tidyBlockTimes() {
+  var m = mapLoad('bm_block_at'), r = mapLoad('bm_block_rx'), changed = false;
+  Object.keys(m).forEach(function (id) { var b = findBox(id); if (!b || !b.blocked) { delete m[id]; changed = true; } });
+  Object.keys(r).forEach(function (id) { if (!m[id]) { delete r[id]; changed = true; } });
+  if (changed) { mapSave('bm_block_at', m); mapSave('bm_block_rx', r); }
+}
+
+/** Afficher le screenshot en grand */
+function viewScreenshot(id) {
+  var b = findBox(id); if (!b || !b.screenshot_url) return;
+  activeId = id;
+  refreshViewer(true);
   openModal('screenshotModal');
+}
+function refreshViewer(force) {
+  var d = document.getElementById('screenshotModal');
+  if (!force && !d.open) return;
+  var b = findBox(activeId); if (!b || !b.screenshot_url) return;
+  var img = document.getElementById('screenshotImg'), src = shotUrl(b), v = view(b);
+  if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+  img.alt = 'Capture de l’écran de ' + boxName(b);
+  setText(document.getElementById('screenshotBoxLabel'), boxName(b));
+  var parts = captionParts(b, v, mapLoad('bm_block_at')[b.device_id]);
+  setHTML(document.getElementById('screenshotTime'), parts ? parts[0] + '<span class="when"> · ' + parts[1] + '</span>' : '');
+  document.getElementById('screenshotDlLink').href = withParam(String(b.screenshot_url), 'download', 'capture-' + slug(boxName(b)) + '.png');
+  var sb = document.getElementById('viewerShot');
+  sb.disabled = !v.online || !!b.request_screenshot;
+  setHTML(sb, b.request_screenshot ? spin() + 'Capture en cours…' : ico('camera') + 'Nouvelle capture');
 }
 
 /** Oublier l'appairage Bluetooth de la télécommande d'une box (voir BtRemoteReset.java) :
@@ -565,11 +1184,11 @@ function apkCode(b) { var m = /\((\d+)\)/.exec((b && b.apk_version) || ''); retu
 // (autre navigateur, page rechargée) démarre son délai à ce moment-là.
 var BT_RESET_TIMEOUT_MSG = 'erreur : pas de réponse de la box (annulé après 60 s)';
 var CMD_TIMEOUTS = {
-  reboot:             { ms: 120000, reset: { reboot: false },             toast: 'Reboot annulé : la box n\'a pas répondu' },
-  request_screenshot: { ms:  30000, reset: { request_screenshot: false }, toast: 'Screenshot annulé : la box n\'a pas répondu' },
-  install_apk:        { ms: 180000, reset: { install_apk: false },        toast: 'MàJ APK annulée : la box n\'a pas répondu' },
+  reboot:             { ms: 120000, reset: { reboot: false },             toast: 'Redémarrage annulé : la box n’a pas répondu.' },
+  request_screenshot: { ms:  30000, reset: { request_screenshot: false }, toast: 'Capture annulée : la box n’a pas répondu.' },
+  install_apk:        { ms: 180000, reset: { install_apk: false },        toast: 'Installation APK annulée : la box n’a pas répondu.' },
   reset_bt_remote:    { ms:  60000, reset: { reset_bt_remote: false, bt_reset_result: BT_RESET_TIMEOUT_MSG },
-                                    toast: 'Reset télécommande annulé : la box n\'a pas répondu' }
+                                    toast: 'Réinitialisation de la télécommande annulée : la box n’a pas répondu.' }
 };
 function cmdSentLoad() { try { return JSON.parse(localStorage.getItem('bm_cmd_sent') || '{}'); } catch (e) { return {}; } }
 function cmdSentSave(m) { try { localStorage.setItem('bm_cmd_sent', JSON.stringify(m)); } catch (e) {} }
@@ -578,19 +1197,19 @@ function markCmdSent(id, field) { var m = cmdSentLoad(); m[id + '|' + field] = D
 
 /** Appelée à chaque rafraîchissement (3 s) : annule les commandes restées sans réponse. */
 function expireStaleCommands(boxes) {
-  var m = cmdSentLoad(), now = Date.now(), changed = false;
+  var m = cmdSentLoad(), t = Date.now(), changed = false;
   boxes.forEach(function(b) {
     Object.keys(CMD_TIMEOUTS).forEach(function(field) {
       var key = b.device_id + '|' + field, cfg = CMD_TIMEOUTS[field];
       if (b[field]) {
-        if (!m[key]) { m[key] = now; changed = true; }
-        else if (now - m[key] > cfg.ms) {
+        if (!m[key]) { m[key] = t; changed = true; }
+        else if (t - m[key] > cfg.ms) {
           Object.assign(b, cfg.reset);   // affichage immédiat
           delete m[key]; changed = true;
           // Filtre <champ>=eq.true : ne touche à rien si la box vient d'acquitter entre-temps.
           api('boxes?device_id=eq.' + encodeURIComponent(b.device_id) + '&' + field + '=eq.true',
               { method: 'PATCH', body: JSON.stringify(cfg.reset) });
-          showToast('&#x23F1; ' + cfg.toast, true);
+          showToast(esc(cfg.toast), true);
         }
       } else if (m[key]) { delete m[key]; changed = true; }
     });
@@ -598,20 +1217,25 @@ function expireStaleCommands(boxes) {
   if (changed) cmdSentSave(m);
 }
 
-async function resetBtRemote(id, label) {
-  var box = allBoxes.find(function(x) { return x.device_id === id; });
-  if (box && apkCode(box) < BT_RESET_MIN_CODE) {
-    showToast('Box en v' + esc(box.apk_version || '?') + ' : faites d\'abord « MàJ APK » (version 1.2 requise)', true);
+function resetBtRemote(id) {
+  var box = findBox(id); if (!box) return;
+  if (apkCode(box) < BT_RESET_MIN_CODE) {
+    showToast('Box en v' + esc(box.apk_version || '?') + ' : installez d’abord la mise à jour BoxManager (version 1.2 requise).', true);
     return;
   }
-  if (!confirm('Supprimer l\'appairage Bluetooth de la télécommande de « ' + label + ' » ?\n\n'
-    + 'Le client devra ré-appairer sa télécommande : bouton vocal, puis maintenir GAUCHE + DROITE ~10 s.')) return;
-  var r = await patchBox(id, { reset_bt_remote: true, bt_reset_result: null });
-  if (!r.ok) { showToast('Erreur envoi de la commande', true); return; }
-  markCmdSent(id, 'reset_bt_remote');
-  showToast('&#x1F3AE; Reset télécommande envoyé...');
-  loadBoxes();
-  watchBtReset(id);
+  askConfirm({
+    title: 'Réinitialiser la télécommande de ' + q(boxName(box)) + ' ?',
+    html: '<p>L’appairage Bluetooth de la télécommande sera supprimé.</p>'
+      + '<p>Le client devra ré-appairer sa télécommande : bouton vocal, puis maintenir GAUCHE + DROITE environ 10 s.</p>',
+    ok: 'Réinitialiser', tone: 'pri', icon: 'remote',
+    onOk: async function () {
+      if (!(await send(id, { reset_bt_remote: true, bt_reset_result: null }))) return;
+      markCmdSent(id, 'reset_bt_remote'); setLocal(box, { reset_bt_remote: true });
+      showToast('Réinitialisation de la télécommande envoyée…');
+      loadBoxes();
+      watchBtReset(id);
+    }
+  });
 }
 
 /** Attend l'acquittement de la box (reset_bt_remote repasse à false) et affiche son résultat. */
@@ -624,7 +1248,7 @@ async function watchBtReset(id) {
       if (rows[0] && !rows[0].reset_bt_remote) {
         var txt = rows[0].bt_reset_result || 'terminé';
         // Le délai dépassé est déjà signalé par expireStaleCommands (pas de double message).
-        if (txt !== BT_RESET_TIMEOUT_MSG) showToast('&#x1F3AE; ' + esc(txt), /^erreur/.test(txt));
+        if (txt !== BT_RESET_TIMEOUT_MSG) showToast('Télécommande : ' + esc(txt), /^erreur/.test(txt));
         loadBoxes();
         return;
       }
@@ -634,9 +1258,11 @@ async function watchBtReset(id) {
 
 /** Envoie une commande d'installation d'APK à une box */
 async function pushApk(id, url) {
-  await patchBox(id, { install_apk: true, install_apk_url: url });
+  if (!(await send(id, { install_apk: true, install_apk_url: url }))) return false;
   markCmdSent(id, 'install_apk');
+  var b = findBox(id); if (b) setLocal(b, { install_apk: true, install_apk_url: url });
   loadBoxes();
+  return true;
 }
 
 // ══ BIBLIOTHÈQUE APK ══════════════════════════════════════════════════
@@ -655,12 +1281,12 @@ async function listApks() {
 
 function formatBytes(b) {
   if (!b) return '';
-  if (b < 1024*1024) return (b/1024).toFixed(0)+' KB';
-  return (b/1024/1024).toFixed(1)+' MB';
+  if (b < 1024*1024) return (b/1024).toFixed(0)+' Ko';
+  return (b/1024/1024).toFixed(1).replace('.', ',')+' Mo';
 }
 
 function apkDisplayName(filename) {
-  if (filename === 'boxmanager-latest.apk') return '\uD83D\uDCE6 BoxManager (principal)';
+  if (filename === 'boxmanager-latest.apk') return 'BoxManager';
   return filename.replace(/\.apk$/i, '');
 }
 
@@ -672,66 +1298,62 @@ function apkSorted(files) {
     return x.name.localeCompare(y.name);
   });
 }
+function apkItemHtml(f, mode, i) {
+  var isMain = f.name === 'boxmanager-latest.apk';
+  var size = f.metadata && f.metadata.size ? formatBytes(f.metadata.size) : '';
+  var nm = '<span class="nm"><b>' + esc(apkDisplayName(f.name)) + '</b><small>' + esc(f.name) + (size ? ' · ' + size : '') + '</small></span>'
+    + (isMain ? '<span class="tag cap">Principal</span>' : '');
+  if (mode === 'lib') return '<div class="apk-item">' + ico('apk') + nm
+    + '<button type="button" class="iconbtn sm" data-apk-del="' + esc(f.name) + '" aria-label="Supprimer ' + esc(f.name) + '" title="Supprimer">' + ico('trash') + '</button></div>';
+  return '<button type="button" class="apk-item" data-apk-i="' + i + '">' + ico('apk') + nm + '<span class="go">Installer' + ico('chevron') + '</span></button>';
+}
 
 async function openApkLibrary() {
   document.getElementById('apkNameInput').value = '';
   document.getElementById('apkFile').value = '';
-  document.getElementById('apkUploadBtn').disabled = true;
   document.getElementById('apkProgress').classList.remove('active');
-  document.getElementById('apkNameWarning').style.display = 'none';
+  onApkNameInput();
   openModal('apkLibraryModal');
   await refreshApkLibrary();
 }
 
 async function refreshApkLibrary() {
   var list = document.getElementById('apkLibraryList');
-  list.innerHTML = '<div style="color:var(--text2);font-size:.85rem;padding:8px">Chargement...</div>';
+  list.innerHTML = '<p class="msg">Chargement…</p>';
   var files = apkSorted(await listApks());
-  if (files.length === 0) {
-    list.innerHTML = '<div style="color:var(--text2);font-size:.85rem;padding:8px">Aucun APK dans la biblioth\u00e8que.</div>';
-    return;
-  }
-  list.innerHTML = files.map(function(f) {
-    var isMain = f.name === 'boxmanager-latest.apk';
-    var size = f.metadata && f.metadata.size ? formatBytes(f.metadata.size) : '';
-    return '<div class="apk-list-item'+(isMain?' special':'')+'"><span>&#x1F4F1;</span>'
-      +'<span class="apk-item-name">'+esc(apkDisplayName(f.name))+'</span>'
-      +(size ? '<span class="apk-item-size">'+size+'</span>' : '')
-      +'<button class="btn btn-red" style="padding:4px 8px;font-size:.72rem" onclick="deleteApkFromStorage(\''+ea(f.name)+'\')">&#x1F5D1;&#xFE0F;</button>'
-      +'</div>';
-  }).join('');
+  if (files.length === 0) { list.innerHTML = '<p class="msg">Aucun APK dans la bibliothèque.</p>'; return; }
+  list.innerHTML = files.map(function (f) { return apkItemHtml(f, 'lib'); }).join('');
 }
 
-async function deleteApkFromStorage(name) {
-  if (!confirm('Supprimer \u00ab '+name+' \u00bb ?')) return;
-  var r = await fetch(SUPABASE_URL+'/storage/v1/object/apk/'+encodeURIComponent(name), {
-    method: 'DELETE',
-    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer '+authToken() }
+function deleteApkFromStorage(name) {
+  askConfirm({
+    title: 'Supprimer ' + q(name) + ' de la bibliothèque ?',
+    html: '<p>Le fichier sera effacé. Les box où il est déjà installé ne sont pas touchées.</p>',
+    ok: 'Supprimer', tone: 'danger', icon: 'trash',
+    onOk: async function () {
+      var r = await fetch(SUPABASE_URL+'/storage/v1/object/apk/'+encodeURIComponent(name), {
+        method: 'DELETE',
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer '+authToken() }
+      });
+      showToast(r.ok ? 'APK supprimé.' : 'Suppression refusée (erreur ' + r.status + ').', !r.ok);
+      await refreshApkLibrary();
+    }
   });
-  showToast(r.ok ? 'APK supprim\u00e9' : 'Suppression refus\u00e9e', !r.ok);
-  await refreshApkLibrary();
 }
 
-/** Ouvrir le sélecteur d'APK pour une box (clic sur « Installer APK ») */
+/** Ouvrir le sélecteur d'APK pour une box (clic sur « Installer un APK ») */
 async function openApkSelector(id) {
   activeId = id;
-  var list = document.getElementById('apkSelectList');
-  list.innerHTML = '<div style="color:var(--text2);font-size:.85rem;padding:8px">Chargement...</div>';
+  var b = findBox(id), list = document.getElementById('apkSelectList');
+  document.getElementById('apkSelTitle').textContent = 'Installer un APK sur ' + q(boxName(b));
+  list.innerHTML = '<p class="msg">Chargement…</p>';
   openModal('apkSelectModal');
   apkLibraryFiles = apkSorted(await listApks());
   if (apkLibraryFiles.length === 0) {
-    list.innerHTML = '<div style="color:var(--text2);font-size:.85rem;padding:8px">Aucun APK disponible. Ouvrez la Biblioth\u00e8que APK pour en ajouter.</div>';
+    list.innerHTML = '<p class="msg">Aucun APK disponible. Ajoutez-en depuis la Bibliothèque APK.</p>';
     return;
   }
-  list.innerHTML = apkLibraryFiles.map(function(f, i) {
-    var isMain = f.name === 'boxmanager-latest.apk';
-    return '<div class="apk-list-item apk-select-item'+(isMain?' special':'')
-      +'" onclick="confirmPushApk('+i+')">'
-      +'<span>&#x1F4F1;</span>'
-      +'<span class="apk-item-name">'+esc(apkDisplayName(f.name))+'</span>'
-      +'<span style="color:var(--purple);font-size:.8rem;font-weight:600">Installer &#x25B6;</span>'
-      +'</div>';
-  }).join('');
+  list.innerHTML = apkLibraryFiles.map(function (f, i) { return apkItemHtml(f, 'pick', i); }).join('');
 }
 
 /** Envoyer l'installation de l'APK choisi */
@@ -739,139 +1361,294 @@ async function confirmPushApk(idx) {
   var f = apkLibraryFiles[idx];
   if (!f) return;
   closeModal('apkSelectModal');
-  await pushApk(activeId, SUPABASE_URL+'/storage/v1/object/public/apk/'+encodeURIComponent(f.name));
-  showToast('&#x1F4E6; Installation de '+apkDisplayName(f.name)+' en cours...');
+  var b = findBox(activeId);
+  if (await pushApk(activeId, SUPABASE_URL+'/storage/v1/object/public/apk/'+encodeURIComponent(f.name)))
+    showToast('Installation de ' + esc(apkDisplayName(f.name)) + ' lancée sur ' + q(esc(boxName(b))) + '.');
 }
 
-function onApkSelected() {
-  onApkNameInput();
-}
+function onApkSelected() { onApkNameInput(); }
 
 function onApkNameInput() {
   var f    = document.getElementById('apkFile').files[0];
   var name = document.getElementById('apkNameInput').value.trim();
   // Avertissement visible seulement si fichier sélectionné ET nom vide
-  document.getElementById('apkNameWarning').style.display = (f && !name) ? 'block' : 'none';
+  document.getElementById('apkNameWarning').classList.toggle('on', !!(f && !name));
   document.getElementById('apkUploadBtn').disabled = !f;
+  document.getElementById('apkFileName').textContent = f ? f.name + ' · ' + formatBytes(f.size) : 'Aucun fichier choisi';
 }
 
 /** Uploader un APK dans Supabase Storage */
-async function uploadApkFile() {
+function uploadApkFile() {
   var file    = document.getElementById('apkFile').files[0];
   var rawName = document.getElementById('apkNameInput').value.trim();
   if (!file) return;
-
   var filename = rawName
     ? rawName.toLowerCase().replace(/[^a-z0-9._-]/g, '-').replace(/-+/g, '-') + '.apk'
     : 'boxmanager-latest.apk';
-
   // Confirmation si remplacement de BoxManager
   if (filename === 'boxmanager-latest.apk') {
-    if (!confirm('\u26A0\uFE0F Cet APK va remplacer BoxManager principal.\nConfirmer ?')) return;
+    askConfirm({
+      title: 'Remplacer BoxManager ?',
+      html: '<p>Cet APK deviendra la version principale de BoxManager, celle que reçoivent les box lors d’une mise à jour.</p>',
+      ok: 'Remplacer', tone: 'danger', icon: 'upload',
+      onOk: function () { doUploadApk(file, filename); }
+    });
+    return;
   }
-
+  doUploadApk(file, filename);
+}
+async function doUploadApk(file, filename) {
   var btn  = document.getElementById('apkUploadBtn');
   var bar  = document.getElementById('apkProgress');
   var fill = document.getElementById('apkProgressFill');
-  btn.disabled = true; btn.textContent = 'Upload...';
-  bar.classList.add('active'); fill.style.width = '10%';
+  var idle = ico('upload') + 'Envoyer l’APK';
+  btn.disabled = true; btn.innerHTML = spin() + 'Envoi…';
+  bar.classList.add('active'); fill.style.transform = 'scaleX(.1)';
   try {
     var r = await storageUpload('apk/'+filename, file, 'application/vnd.android.package-archive');
-    fill.style.width = '100%';
+    fill.style.transform = 'scaleX(1)';
     if (r.ok) {
-      showToast('\u2705 '+filename+' upload\u00e9 !');
-      btn.textContent = '\u2B06\uFE0F Uploader';
+      showToast(esc(filename) + ' ajouté à la bibliothèque.');
+      btn.innerHTML = idle;
       document.getElementById('apkNameInput').value = '';
       document.getElementById('apkFile').value = '';
-      document.getElementById('apkNameWarning').style.display = 'none';
-      btn.disabled = true;
+      onApkNameInput();
       await refreshApkLibrary();
     } else {
       var err = await r.text();
-      showToast('Erreur upload: '+err, true);
-      btn.textContent = '\u2B06\uFE0F Uploader'; btn.disabled = false;
+      showToast('Envoi refusé : ' + esc(err.slice(0, 160)), true);
+      btn.innerHTML = idle; btn.disabled = false;
     }
   } catch(e) {
-    showToast('Erreur: '+e.message, true);
-    btn.textContent = '\u2B06\uFE0F Uploader'; btn.disabled = false;
+    showToast('Envoi interrompu : ' + esc(e.message), true);
+    btn.innerHTML = idle; btn.disabled = false;
   }
-  setTimeout(function(){ bar.classList.remove('active'); fill.style.width='0%'; }, 1000);
+  setTimeout(function(){ bar.classList.remove('active'); fill.style.transform='scaleX(0)'; }, 1000);
 }
 
-function openMsgModal(id)       { activeId = id; document.getElementById('msgText').value = ''; openModal('msgModal'); }
-function openCommentModal(id,c) { activeId = id; document.getElementById('commentText').value = c || ''; openModal('commentModal'); }
+// ══ MESSAGE, NOTE, SUPPRESSION ════════════════════════════════════════
+function openMsgModal(id) {
+  activeId = id;
+  var t = document.getElementById('msgText');
+  document.getElementById('msgTitle').textContent = 'Message pour ' + q(boxName(findBox(id)));
+  t.value = ''; document.getElementById('msgSend').disabled = true;
+  openModal('msgModal');
+  setTimeout(function () { t.focus(); }, 0);
+}
+function openCommentModal(id) {
+  activeId = id;
+  var b = findBox(id), t = document.getElementById('commentText');
+  document.getElementById('commentTitle').textContent = 'Note de ' + q(boxName(b));
+  t.value = (b && b.comment) || '';
+  openModal('commentModal');
+  setTimeout(function () { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 0);
+}
 
 async function sendMessage() {
   var t = document.getElementById('msgText').value.trim();
   if (!t) return;
-  await patchBox(activeId, { lock_message: t });
+  var b = findBox(activeId);
+  if (!(await send(activeId, { lock_message: t }))) return;
   closeModal('msgModal');
-  showToast('Message envoy\u00e9');
+  showToast('Message envoyé à ' + q(esc(boxName(b))) + '.');
 }
 async function saveComment() {
   var t = document.getElementById('commentText').value.trim();
-  await patchBox(activeId, { comment: t || null });
+  if (!(await send(activeId, { comment: t || null }))) return;
+  var b = findBox(activeId); if (b) setLocal(b, { comment: t || null });
   closeModal('commentModal');
-  showToast('Note sauvegard\u00e9e');
+  showToast('Note enregistrée.');
   loadBoxes();
 }
 
-function confirmDelete(id, label) {
-  activeId = id;
-  var box = allBoxes.find(function(b){ return b.device_id === id; });
-  var online = box && isOnline(box);
-  document.getElementById('confirmTitle').textContent = '\uD83D\uDDD1\uFE0F Supprimer la box';
-  document.getElementById('confirmText').innerHTML =
-    '<strong style="color:var(--yellow)">\u26A0\uFE0F Confirmer la suppression</strong><br><br>'
-    + 'La box <strong>"'+label+'"</strong> sera lib\u00e9r\u00e9e de toutes les restrictions.<br><br>'
-    + (online
-       ? '<span style="color:var(--green)">\u2705 Box en ligne — lib\u00e9ration dans 5s.</span>'
-       : '<span style="color:var(--yellow)">\u26A0\uFE0F Box hors ligne — lib\u00e9ration au prochain d\u00e9marrage.</span>');
-  document.getElementById('confirmBtn').onclick = doDelete;
+function confirmDelete(id) {
+  var b = findBox(id); if (!b) return;
+  var online = isOnline(b);
+  askConfirm({
+    title: 'Supprimer ' + q(boxName(b)) + ' ?',
+    html: '<p>La box sera retirée du panel et libérée de toutes les restrictions.</p>'
+      + (online ? '<p class="note ok">' + ico('check') + '<span>Box en ligne : libération à son prochain signal, sous 15 s.</span></p>'
+                : '<p class="note warn">' + ico('alert') + '<span>Box hors ligne : libération à son prochain démarrage.</span></p>'),
+    ok: 'Supprimer', tone: 'danger', icon: 'trash',
+    onOk: function () { doDelete(id); }
+  });
+}
+async function doDelete(id) {
+  var b = findBox(id), name = boxName(b);
+  try {
+    var r = await deleteBox(id);
+    lastPatchAt = Date.now();
+    if (!r.ok) { showToast('Suppression refusée (erreur ' + r.status + ').', true); return; }
+  } catch (e) { showToast('Réseau indisponible : la box n’a pas été supprimée.', true); return; }
+  if (selectedId === id) { selectedId = null; sessionSet('bm_sel', ''); closeSheet(); }
+  allBoxes = allBoxes.filter(function (x) { return x.device_id !== id; });
+  render();
+  showToast(q(esc(name)) + ' supprimée et libérée.');
+  loadBoxes();
+}
+
+// ══ FENÊTRES ══════════════════════════════════════════════════════════
+var confirmCb = null;
+function askConfirm(o) {
+  document.getElementById('confirmTitle').textContent = o.title;
+  document.getElementById('confirmText').innerHTML = o.html || '';
+  var wrap = document.getElementById('confirmCheckWrap');
+  wrap.hidden = !o.check;
+  if (o.check) { document.getElementById('confirmCheckLabel').textContent = o.check; document.getElementById('confirmCheck').checked = !!o.checked; }
+  var btn = document.getElementById('confirmBtn');
+  btn.className = 'btn ' + (o.tone || 'danger');
+  btn.innerHTML = (o.icon ? ico(o.icon) : '') + esc(o.ok || 'Confirmer');
+  confirmCb = o.onOk;
   openModal('confirmModal');
+  setTimeout(function () { (o.focusOk ? btn : document.querySelector('#confirmModal [data-close]')).focus(); }, 0);
 }
-async function doDelete() {
-  closeModal('confirmModal');
-  await deleteBox(activeId);
-  showToast('\u2705 Box supprim\u00e9e');
-  loadBoxes();
-}
-
-// ══ MODALS ════════════════════════════════════════════════════════════
-function openModal(id)  { document.getElementById(id).classList.add('open'); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-document.querySelectorAll('.modal-overlay').forEach(function(el) {
-  el.addEventListener('click', function(e) { if (e.target === el) el.classList.remove('open'); });
-});
+function openModal(id)  { var d = document.getElementById(id); if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); } }
+function closeModal(id) { var d = document.getElementById(id); if (d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } }
+function closeAllDialogs() { document.querySelectorAll('dialog[open]').forEach(function (d) { closeModal(d.id); }); }
 
 // ══ UI ════════════════════════════════════════════════════════════════
-function setConnected(v) {
-  document.getElementById('statusDot').className = 'status-dot'+(v?' on':'');
-  document.getElementById('statusText').textContent = v
-    ? 'Connect\u00e9 \u00b7 '+allBoxes.length+' box'+(allBoxes.length!==1?'es':'')
-    : 'Non connect\u00e9';
+function setConnected(v) { connOk = v; updateGeneral(); }
+function updateGeneral() {
+  var g = document.getElementById('general'), led = document.getElementById('statusDot'), t = document.getElementById('statusText');
+  setCls(led, 'led' + (connOk ? ' on' : connOk === false ? ' red' : ''));
+  g.classList.toggle('down', connOk === false);
+  setText(t, connOk === null ? 'Connexion…' : connOk ? 'Connecté · actualisé ' + ago(lastOkAt, true)
+    : lastOkAt ? 'Connexion perdue · données ' + ago(lastOkAt, true).replace('il y a', 'd’il y a') : 'Base injoignable');
 }
 
 var toastTimer;
 function showToast(msg, err) {
   var el = document.getElementById('toast');
-  el.innerHTML = msg;
-  el.className = 'show'+(err?' error':'');
+  el.innerHTML = '<i class="led ' + (err ? 'red' : 'on') + '"></i><span>' + msg + '</span>';
+  if (el.showPopover) { try { el.hidePopover(); } catch (e) {} try { el.showPopover(); } catch (e) { el.classList.add('show'); } }
+  else el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.className=''; }, 3500);
+  toastTimer = setTimeout(function () { if (el.hidePopover) { try { el.hidePopover(); } catch (e) {} } el.classList.remove('show'); }, err ? 5200 : 3800);
 }
 
-function timeAgo(d) {
-  var s = Math.floor((Date.now()-d)/1000);
-  if (s < 5)    return "\u00e0 l'instant";
-  if (s < 60)   return 'il y a '+s+'s';
-  if (s < 3600) return 'il y a '+Math.floor(s/60)+'min';
-  if (s < 86400) return 'il y a '+Math.floor(s/3600)+'h';
-  return 'il y a '+Math.floor(s/86400)+'j';
+// Temps : « il y a 12 s », durées, heures (espaces insécables entre nombre et unité)
+function since(t) {
+  var s = Math.max(0, Math.floor((now() - t) / 1000));
+  if (s < 60) return s + ' s';
+  if (s < 3600) return Math.floor(s / 60) + ' min';
+  if (s < 86400) return Math.floor(s / 3600) + ' h';
+  return Math.floor(s / 86400) + ' j';
 }
+function ago(t, local) { var d = (local ? Date.now() : now()) - t; return d < 5000 ? 'à l’instant' : 'il y a ' + since(local ? t + clockSkew : t); }
+function timeAgo(d) { return ago(d.getTime()); }
+function dur(ms) {
+  var s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return s + ' s';
+  var m = Math.floor(s / 60);
+  if (m < 60) return m + ' min' + (m < 10 && s % 60 ? ' ' + (s % 60) + ' s' : '');
+  return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+}
+function hms(t) { return new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+function hm(t) { return new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+function dm(t) { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
+function isToday(t) { return new Date(t).toDateString() === new Date(now()).toDateString(); }
+function shotLabel(t) { return isToday(t) ? 'Capture de ' + hms(t) : 'Capture du ' + dm(t) + ' à ' + hm(t); }
+function slug(s) { return norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'box'; }
 
 function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function ea(s)  { return String(s).replace(/'/g,'&#39;').replace(/"/g,'&quot;'); }
+
+var DATEF = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+function tick() {
+  var d = new Date(now());
+  setText(document.getElementById('clockD'), DATEF.format(d) + ' · ');
+  setText(document.getElementById('clockT'), d.toLocaleTimeString('fr-FR'));
+  updateGeneral();
+  if (loadedOnce) renderDoor();
+}
+
+// ══ RECHERCHE, ONGLETS ════════════════════════════════════════════════
+function applyFilterUI() {
+  document.querySelectorAll('#tabs button').forEach(function (b) {
+    var on = b.getAttribute('data-f') === filter;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function setFilter(f) {
+  if (!FILTERS[f]) return;
+  filter = f; localSet('bm_filter', f); applyFilterUI(); render();
+  var on = document.querySelector('#tabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function onSearch() {
+  document.getElementById('searchWrap').classList.toggle('has', !!document.getElementById('searchInput').value);
+  render();
+}
+function clearSearch() { var i = document.getElementById('searchInput'); i.value = ''; onSearch(); i.focus(); }
+function resetFilters() { document.getElementById('searchInput').value = ''; onSearch(); setFilter('all'); }
+
+// ══ ÉVÉNEMENTS ════════════════════════════════════════════════════════
+document.getElementById('loginForm').addEventListener('submit', function (e) { e.preventDefault(); doLogin(); });
+document.getElementById('eyeBtn').addEventListener('click', togglePwd);
+document.getElementById('logoutBtn').addEventListener('click', logout);
+document.getElementById('refreshBtn').addEventListener('click', function () { loadBoxes(); });
+document.getElementById('searchInput').addEventListener('input', onSearch);
+document.getElementById('searchClear').addEventListener('click', clearSearch);
+document.getElementById('apkLibBtn').addEventListener('click', openApkLibrary);
+document.getElementById('scrim').addEventListener('click', function () { closeSheet(); });
+document.getElementById('tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-f]'); if (b) setFilter(b.getAttribute('data-f')); });
+document.getElementById('emptyState').addEventListener('click', function (e) { var b = e.target.closest('[data-act]'); if (b) act(b.getAttribute('data-act')); });
+
+document.getElementById('rows').addEventListener('click', function (e) {
+  var tr = e.target.closest('.tr'); if (!tr) return;
+  var id = tr.getAttribute('data-id'), brk = e.target.closest('.brk');
+  if (brk) {
+    if (brk.getAttribute('aria-disabled') === 'true') { showToast(esc(brk.getAttribute('data-why')), true); return; }
+    if (!isCompact()) select(id, { noSheet: true });
+    act(brk.getAttribute('data-act'), id);
+    return;
+  }
+  select(id);
+});
+document.getElementById('door').addEventListener('click', function (e) {
+  var t = e.target.closest('[data-act]'); if (!t || t.disabled) return;
+  if (t.getAttribute('aria-disabled') === 'true') { showToast(esc(t.getAttribute('data-why')), true); return; }
+  act(t.getAttribute('data-act'), selectedId);
+});
+
+document.getElementById('confirmBtn').addEventListener('click', function () {
+  var cb = confirmCb, checked = document.getElementById('confirmCheck').checked;
+  confirmCb = null; closeModal('confirmModal');
+  if (cb) cb(checked);
+});
+document.getElementById('msgText').addEventListener('input', function () { document.getElementById('msgSend').disabled = !this.value.trim(); });
+document.getElementById('msgSend').addEventListener('click', sendMessage);
+document.getElementById('commentSave').addEventListener('click', saveComment);
+['msgText', 'commentText'].forEach(function (id) {
+  document.getElementById(id).addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); (id === 'msgText' ? sendMessage : saveComment)(); }
+  });
+});
+document.getElementById('viewerShot').addEventListener('click', function () { if (activeId) requestScreenshot(activeId); });
+document.getElementById('apkFile').addEventListener('change', onApkSelected);
+document.getElementById('apkNameInput').addEventListener('input', onApkNameInput);
+document.getElementById('apkUploadBtn').addEventListener('click', uploadApkFile);
+document.getElementById('apkLibraryList').addEventListener('click', function (e) { var b = e.target.closest('[data-apk-del]'); if (b) deleteApkFromStorage(b.getAttribute('data-apk-del')); });
+document.getElementById('apkSelectList').addEventListener('click', function (e) { var b = e.target.closest('[data-apk-i]'); if (b) confirmPushApk(parseInt(b.getAttribute('data-apk-i'), 10)); });
+document.querySelectorAll('dialog.dlg').forEach(function (d) {
+  d.addEventListener('click', function (e) {
+    if (e.target === d || e.target.closest('[data-close]')) closeModal(d.id);   // clic sur le fond ou bouton Fermer/Annuler
+  });
+  d.addEventListener('close', function () { if (d.id === 'confirmModal') confirmCb = null; });
+});
+
+document.addEventListener('keydown', function (e) {
+  if (!document.documentElement.classList.contains('authed') || document.querySelector('dialog[open]')) return;
+  var tag = (e.target.tagName || '').toLowerCase(), typing = tag === 'input' || tag === 'textarea';
+  if (e.key === '/' && !typing) { e.preventDefault(); document.getElementById('searchInput').focus(); return; }
+  if (e.key === 'Escape') {
+    if (document.body.classList.contains('detail')) { closeSheet(); return; }
+    if (e.target.id === 'searchInput' && e.target.value) { clearSearch(); return; }
+  }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !typing && !e.altKey && !isCompact()) { e.preventDefault(); moveSel(e.key === 'ArrowDown' ? 1 : -1); }
+});
+window.addEventListener('popstate', function () { closeSheet(true); });
+window.matchMedia('(max-width: 900px)').addEventListener('change', function (e) { if (!e.matches) closeSheet(true); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden && BM_SESSION) loadBoxes(); });
 
 // ══ AUTO-REFRESH ══════════════════════════════════════════════════════
 function startAutoRefresh() {
@@ -881,6 +1658,10 @@ function startAutoRefresh() {
 
 // ══ INIT ══════════════════════════════════════════════════════════════
 async function init() {
+  applyFilterUI();
+  if (tickTimer) clearInterval(tickTimer);
+  tick(); tickTimer = setInterval(tick, 1000);
+  render();
   try { await loadBoxes(); startAutoRefresh(); }
   catch(e) { setConnected(false); }
 }
@@ -890,12 +1671,14 @@ function logout() {
     fetch(SUPABASE_URL+'/auth/v1/logout', { method:'POST', headers:{ 'apikey': SUPABASE_KEY, 'Authorization':'Bearer '+BM_SESSION.access_token } });
   } } catch(e) {}
   clearSession();
-  if (refreshTimer) clearInterval(refreshTimer);
-  showLogin();
+  resetState();
   document.getElementById('passwordInput').value = '';
+  showLogin();
 }
 
-if (BM_SESSION && BM_SESSION.access_token) init();
+// Restauration de session au chargement
+loadSession();
+if (BM_SESSION && BM_SESSION.access_token) { showApp(); init(); } else { showLogin(); }
 </script>
 </body>
 </html>
